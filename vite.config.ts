@@ -47,7 +47,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     define: { 'import.meta.env.VITE_EMBED': JSON.stringify(embed) },
-    build: { outDir: embed ? 'dist-embed' : 'dist', assetsInlineLimit: (file: string, content: Buffer) => embed || (!/\.(mp3|woff2)$|assets.(ambuyat|panggang|wajid)/.test(file) && content.length < 60_000), chunkSizeWarningLimit: 900, copyPublicDir: !embed, rolldownOptions: embed ? { output: { codeSplitting: false } } : {} },
+    build: { outDir: embed ? 'dist-embed' : 'dist', assetsInlineLimit: (file: string, content: Buffer) => embed || (!/\.(mp3|woff2)$|assets.(ambuyat|panggang|wajid|share|kampong-ayer|nenek\.)/.test(file) && content.length < 60_000), chunkSizeWarningLimit: 900, copyPublicDir: !embed, rolldownOptions: embed ? { output: { codeSplitting: false } } : {} },
     server: { host: true, port: 5173, strictPort: true, proxy: { '/api': 'http://localhost:8787' } },
     plugins: [
       names,

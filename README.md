@@ -22,7 +22,7 @@ It runs in the browser, is made for phones, and can be installed like an app. Af
 | Wajid Temburong | Stir the caramel, fold in the rice, then wrap it in a leaf |
 | Pulut panggang | Soften the banana leaf, roll it with shrimp or beef, then grill it over charcoal |
 
-Each dish earns up to five stars and 1,000 points: 700 for how well you cook and 300 for speed. Get one star and nenek will tell you exactly what is wrong. Nenek also asks for one dish a day, and finished orders win new plates. The online leaderboard needs only a nickname: it has a weekly board, which restarts on Monday, and an all-time one.
+Each dish earns up to five stars and 1,000 points: 700 for how well you cook and 300 for speed. Get one star and nenek will tell you exactly what is wrong. Nenek also asks for one dish a day, and finished orders win new plates. There are eight badges to earn, and any result can be shared as a picture. The online leaderboard needs only a nickname: it has a weekly board, which restarts on Monday, and an all-time one.
 
 ## Run it yourself
 

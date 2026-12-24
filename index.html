@@ -65,7 +65,7 @@
       <button id="update" type="button" data-t="update" hidden></button>
       <p id="iosTip" data-t="ios" hidden></p>
       <button id="play" type="button" class="main" data-t="play"></button>
-      <div class="row"><button id="openBoard" type="button" data-t="board"></button><button id="lang" type="button"></button><button id="newGame" type="button" data-t="newGame"></button><button id="install" type="button" data-t="install" hidden></button></div>
+      <div class="row"><button id="openBoard" type="button" data-t="board"></button><button id="openBadges" type="button" data-t="badges"></button><button id="lang" type="button"></button><button id="newGame" type="button" data-t="newGame"></button><button id="install" type="button" data-t="install" hidden></button></div>
     </div>
   </section>
 
@@ -99,7 +99,7 @@
   <p id="points"><span data-t="score"></span> <b></b> <span id="took"></span></p>
   <p id="order" hidden></p>
   <dl id="parts"></dl>
-  <div class="row"><button id="toMenu" type="button" data-t="menu"></button><button id="again" type="button" class="main" autofocus data-t="again"></button></div>
+  <div class="row"><button id="toMenu" type="button" data-t="menu"></button><button id="openShare" class="icon" type="button" data-l="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M7.5 8L12 3.5L16.5 8M5 13v7h14v-7"/></svg></button><button id="again" type="button" class="main" autofocus data-t="again"></button></div>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <h2 id="settingsTitle"></h2>
@@ -122,6 +122,18 @@
   <form id="nameForm"><label for="nickname" data-t="nickname"></label><div class="row"><input id="nickname" type="text" maxlength="14" required autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="nameFault"><button id="join" type="submit"></button></div><p id="nameFault" role="alert" hidden></p></form>
   <div id="player"><b></b><button id="rename" type="button" data-t="rename"></button><button id="remove" type="button" data-t="remove"></button></div>
   <button id="boardDone" type="button" class="main" autofocus data-t="done"></button>
+</dialog>
+<dialog id="badges" aria-labelledby="badgesTitle">
+  <h2><span id="badgesTitle" data-t="badges"></span> <small id="badgeCount"></small></h2>
+  <ul id="badgeList" tabindex="0" aria-labelledby="badgesTitle"></ul>
+  <button id="badgesDone" type="button" class="main" autofocus data-t="done"></button>
+</dialog>
+<dialog id="share" aria-labelledby="shareTitle">
+  <h2 id="shareTitle" data-t="share"></h2>
+  <p id="shareNote" role="status"></p>
+  <img id="poster" width="1080" height="1350" alt="" hidden>
+  <div class="row"><button id="shareDone" type="button" data-t="back"></button><a id="savePoster" class="button" data-t="savePicture" hidden></a></div>
+  <button id="sendPoster" type="button" class="main" data-t="share" hidden></button>
 </dialog>
 <dialog id="leave" aria-labelledby="leaveTitle" aria-describedby="leaveNote">
   <h2 id="leaveTitle" data-t="leaveAsk"></h2>

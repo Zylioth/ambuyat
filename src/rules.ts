@@ -24,6 +24,25 @@ export const plateFor = (orders: number) => PLATES.filter((n) => orders >= n).le
 /** How many more orders until the next plate, or 0 once they are all won. */
 export const untilPlate = (orders: number) => Math.max(0, (PLATES.find((n) => n > orders) ?? orders) - orders)
 
+export const BADGES = ['first', 'table', 'stars', 'fast', 'points', 'orders', 'scolded', 'allScolds'] as const
+export type BadgeId = (typeof BADGES)[number]
+/** What the badges look at: saved bests, finished orders, how many different scoldings were heard, and the dish just cooked. */
+export type Kitchen = { stars: Record<DishId, number>; points: Record<DishId, number>; orders: number; heard: number; now: { dish: DishId; stars: number; seconds: number } }
+export function wonBadges({ stars, points: best, orders, heard, now }: Kitchen): BadgeId[] {
+  const all = Object.values(stars)
+  const won: Record<BadgeId, boolean> = {
+    first: true,
+    table: all.every((n) => n > 0),
+    stars: all.every((n) => n === 5),
+    fast: now.dish === 'ambuyat' && now.stars >= 4 && now.seconds <= 20,
+    points: Object.values(best).some((n) => n >= 950),
+    orders: orders >= 7,
+    scolded: now.stars === 1,
+    allScolds: heard >= 5,
+  }
+  return BADGES.filter((id) => won[id])
+}
+
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
 /** How much to spoon on: the green zone, shared by wajid rice and pulut panggang filling. */

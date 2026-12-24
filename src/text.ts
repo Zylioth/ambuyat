@@ -1,3 +1,4 @@
+import type { BadgeId } from './rules.ts'
 import type { Hint, Verdict } from './dishes/ambuyat/sim.ts'
 
 export type Lang = 'en' | 'ms'
@@ -12,7 +13,8 @@ type Text = {
   scold: Record<Scold, string>
   board: Record<DishId, string>
   nameFaults: Record<'length' | 'letters' | 'rude' | 'taken', string>
-  ui: Record<'board' | 'overall' | 'week' | 'ever' | 'emptyBoard' | 'noBoard' | 'nickname' | 'joinNote' | 'join' | 'save' | 'rename' | 'remove' | 'leaveAsk' | 'leaveWarn' | 'placed' | 'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'update' | 'ios' | 'score' | 'time' | 'record' | 'orderScore' | 'orderTime' | 'orderDone' | 'orderPlate' | 'morePlates' | 'tomorrow' | 'newGame' | 'newGameAsk' | 'newGameWarn' | 'cancel' | 'erase' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
+  badges: Record<BadgeId, [name: string, how: string]>
+  ui: Record<'badges' | 'won' | 'notWon' | 'secret' | 'secretNote' | 'newBadge' | 'share' | 'savePicture' | 'noShare' | 'dare' | 'dareBad' | 'shareText' | 'board' | 'overall' | 'week' | 'ever' | 'emptyBoard' | 'noBoard' | 'nickname' | 'joinNote' | 'join' | 'save' | 'rename' | 'remove' | 'leaveAsk' | 'leaveWarn' | 'placed' | 'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'update' | 'ios' | 'score' | 'time' | 'record' | 'orderScore' | 'orderTime' | 'orderDone' | 'orderPlate' | 'morePlates' | 'tomorrow' | 'newGame' | 'newGameAsk' | 'newGameWarn' | 'cancel' | 'erase' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
   ambuyat: {
     heat: string; water: string; pour: string; lift: string; texture: string; smooth: string; stage: string
     hints: Record<Hint, string>
@@ -42,13 +44,18 @@ const en: Text = {
   },
   board: { ambuyat: 'Ambuyat', wajid: 'Wajid', panggang: 'Panggang' },
   nameFaults: { length: 'Use 2 to 14 letters.', letters: 'Use letters and numbers only.', rude: 'Nenek does not like that name.', taken: 'That name is taken.' },
+  badges: {
+    first: ['First bowl', 'Finish your first dish.'], table: ['Full table', 'Cook all three dishes.'], stars: ['Five-star cook', 'Get 5 stars on every dish.'], fast: ['Fast hands', 'Ambuyat in 20 seconds, with 4 stars.'],
+    points: ['Almost perfect', 'Score 950 on any dish.'], orders: ["Nenek's favourite", 'Finish 7 daily orders.'], scolded: ['Palui!', 'Get 1 star. Well done, I suppose.'], allScolds: ['Thick skin', 'Heard every scolding nenek has.'],
+  },
   ui: {
+    badges: 'Badges', won: 'Won', notWon: 'Not yet', secret: 'Secret badge', secretNote: 'Nenek knows. Nenek will not say.', newBadge: 'New badge: {n}', share: 'Share', savePicture: 'Save picture', noShare: 'Could not share. Try saving the picture.', dare: 'Beat my score!', dareBad: 'Can you do better?', shareText: 'I scored {n} for {dish} in Dapur Nenek. Can you beat me?',
     board: 'Leaderboard', overall: 'Overall', week: 'This week', ever: 'All time', emptyBoard: 'No scores yet. Be the first!', noBoard: 'Could not connect. Try again later.', nickname: 'Nickname', joinNote: 'Pick a nickname to join. Everyone can see it.', join: 'Join', save: 'Save', rename: 'Rename', remove: 'Remove', leaveAsk: 'Leave the leaderboard?', leaveWarn: 'This deletes your nickname and online scores. Your stars stay.', placed: 'No. {n} this week',
     pause: 'Pause', paused: 'Paused', resume: 'Keep cooking', settings: 'Settings', done: 'Done', river: 'River', cooking: 'Cooking sounds', voice: "Nenek's voice", wait: 'Loading. One moment.',
     play: 'Start cooking', back: 'Back', menu: 'Menu', restart: 'Start over', install: 'Install', sound: 'Sound', language: 'Language', on: 'on', off: 'off',
     again: 'Make another', score: 'Score', time: 'Time', record: 'New record!',
     orderScore: 'I want {dish}. Score {n}!', orderTime: 'I want {dish}. 4 stars within {n}!', orderDone: 'Order done!', orderPlate: 'Order done! You won a new plate.', morePlates: 'Order done! {n} more for a new plate.', tomorrow: 'Order done! Come back tomorrow.',
-    newGame: 'New game', newGameAsk: 'Start a new game?', newGameWarn: 'This deletes all your stars, scores and plates. You cannot undo it.', cancel: 'Cancel', erase: 'Delete', update: 'New version. Refresh',
+    newGame: 'New game', newGameAsk: 'Start a new game?', newGameWarn: 'This deletes all your stars, scores, plates and badges. You cannot undo it.', cancel: 'Cancel', erase: 'Delete', update: 'New version. Refresh',
     ios: 'To install on iPhone: tap Share, then Add to Home Screen.',
     loading: 'Loading',
     noWebgl: 'This browser could not start 3D. Try the latest Chrome or Safari.',
@@ -129,13 +136,18 @@ const ms: Text = {
   },
   board: { ambuyat: 'Ambuyat', wajid: 'Wajid', panggang: 'Panggang' },
   nameFaults: { length: 'Gunakan 2 hingga 14 huruf.', letters: 'Gunakan huruf dan nombor sahaja.', rude: 'Nenek inda suka nama atu.', taken: 'Nama ini sudah digunakan.' },
+  badges: {
+    first: ['Masakan pertama', 'Siapkan masakan pertama awda.'], table: ['Meja penuh', 'Masak ketiga-tiga makanan.'], stars: ['Lima bintang', '5 bintang untuk semua makanan.'], fast: ['Tangan laju', 'Ambuyat dalam 20 saat, 4 bintang.'],
+    points: ['Hampir sempurna', 'Skor 950 untuk mana-mana makanan.'], orders: ['Cucu kesayangan', 'Siapkan 7 order nenek.'], scolded: ['Palui!', 'Dapat 1 bintang. Tahniah jua.'], allScolds: ['Telinga tebal', 'Sudah dengar semua marah nenek.'],
+  },
   ui: {
+    badges: 'Badge', won: 'Dapat', notWon: 'Belum', secret: 'Badge rahsia', secretNote: 'Nenek tahu, tapi nenek diam.', newBadge: 'Badge baru: {n}', share: 'Share', savePicture: 'Simpan gambar', noShare: 'Tidak dapat share. Cuba simpan gambar.', dare: 'Lawan skor aku!', dareBad: 'Kau boleh buat lagi bagus?', shareText: 'Aku dapat {n} masak {dish} di Dapur Nenek. Boleh lawan?',
     board: 'Leaderboard', overall: 'Semua', week: 'Minggu ini', ever: 'Sepanjang masa', emptyBoard: 'Belum ada skor. Jadi yang pertama!', noBoard: 'Tiada internet. Cuba lagi sebentar.', nickname: 'Nama panggilan', joinNote: 'Pilih nama untuk sertai. Semua orang boleh lihat.', join: 'Sertai', save: 'Simpan', rename: 'Tukar', remove: 'Padam', leaveAsk: 'Keluar dari leaderboard?', leaveWarn: 'Nama dan skor online awda akan dipadam. Bintang awda masih ada.', placed: 'No. {n} minggu ini',
     pause: 'Pause', paused: 'Rehat sekejap', resume: 'Sambung memasak', settings: 'Settings', done: 'Siap', river: 'Bunyi sungai', cooking: 'Bunyi memasak', voice: 'Suara nenek', wait: 'Loading. Tunggu sebentar.',
     play: 'Mula memasak', back: 'Kembali', menu: 'Menu', restart: 'Mula semula', install: 'Install', sound: 'Bunyi', language: 'Bahasa', on: 'on', off: 'off',
     again: 'Masak lagi', score: 'Skor', time: 'Masa', record: 'Rekod baru!',
     orderScore: 'Nenek mau {dish}. {n} skor!', orderTime: 'Nenek mau {dish}. 4 bintang dalam {n}!', orderDone: 'Order siap!', orderPlate: 'Order siap! Dapat pinggan baru.', morePlates: 'Order siap! Lagi {n} untuk pinggan baru.', tomorrow: 'Order siap! Datang lagi esok.',
-    newGame: 'Game baru', newGameAsk: 'Mula game baru?', newGameWarn: 'Semua bintang, skor dan pinggan akan dipadam dan tidak boleh dikembalikan.', cancel: 'Batal', erase: 'Padam', update: 'Ada versi baru. Refresh',
+    newGame: 'Game baru', newGameAsk: 'Mula game baru?', newGameWarn: 'Semua bintang, skor, pinggan dan badge akan dipadam dan tidak boleh dikembalikan.', cancel: 'Batal', erase: 'Padam', update: 'Ada versi baru. Refresh',
     ios: 'Untuk install di iPhone: tekan Share, kemudian Add to Home Screen.',
     loading: 'Loading',
     noWebgl: 'Browser ini tidak dapat membuka 3D. Gunakan Chrome atau Safari yang terbaru.',

@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register'
 import ambuyatReward from './assets/ambuyat/reward.webp'
 import panggangReward from './assets/panggang/reward.webp'
 import wajidReward from './assets/wajid/reward.webp'
+import { badges, setUpBadges } from './badges.ts'
 import { finishRun, setUpBoard, startRun } from './board.ts'
 import { CHANNELS, Sound } from './audio.ts'
 import { another, clock, meets, orderFor, plateFor, points, today, untilPlate } from './rules.ts'
@@ -11,6 +12,7 @@ import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
 import { usePlate } from './models.ts'
 import { ambuyatLook, panggangLook, wajidLook } from './look.ts'
+import { setUpShare, type Shared } from './share.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -41,7 +43,7 @@ const best = {
     return before > 0 && score > before
   },
   any: () => orders.count() > 0 || DISHES.some(({ id }) => best.get(id) || best.points(id)),
-  clear() { for (const { id } of DISHES) { store.remove(`${id}.best`); store.remove(`${id}.points`) } store.remove('orders.count'); store.remove('orders.day') },
+  clear() { for (const { id } of DISHES) { store.remove(`${id}.best`); store.remove(`${id}.points`) } store.remove('orders.count'); store.remove('orders.day'); badges.clear() },
 }
 const orders = {
   count: () => saved('orders.count'),
@@ -158,7 +160,7 @@ function start() {
 
   // The dish lives in the address, so the phone's Back button goes dish, menu, start screen instead of closing the game.
   const route = () => {
-    for (const d of [settings, ...['fresh', 'board', 'leave'].map((id) => $<HTMLDialogElement>(id))]) if (d.open) d.close()
+    for (const d of [settings, ...['fresh', 'board', 'leave', 'badges', 'share'].map((id) => $<HTMLDialogElement>(id))]) if (d.open) d.close()
     const id = DISHES.find((d) => d.load && `#${d.id}` === location.hash)?.id
     if (id) void cook(id); else showTable(location.hash === '#menu' ? 'home' : 'start')
   }
@@ -221,7 +223,10 @@ function start() {
   $('keep').addEventListener('click', () => fresh.close())
   $('erase').addEventListener('click', () => { best.clear(); fresh.close(); showTable('start') })
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
-  setUpBoard()
+  setUpBoard(); setUpBadges()
+  const share = setUpShare()
+  let shared: Shared | undefined
+  $('openShare').addEventListener('click', () => { if (shared) void share(shared) })
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
 
   let lastScold: Scold | undefined
@@ -243,8 +248,6 @@ function start() {
     }))
     const plates = plateFor(orders.count()), filled = !orders.done() && meets(orderFor(today()), open, r.stars, score, seconds)
     if (filled) orders.finish()
-    $('order').hidden = !filled
-    $('order').textContent = plateFor(orders.count()) > plates ? t().ui.orderPlate : t().ui.orderDone
     result.classList.toggle('angry', r.stars === 1)
     const prize = r.stars === 5 ? REWARD[open] : undefined
     $('reward').hidden = !prize
@@ -253,6 +256,12 @@ function start() {
     $('verdict').textContent = r.title
     const shout = r.stars === 1 ? scold(open) : undefined
     $('comment').textContent = shout ? t().scold[shout] : r.nenek
+    if (shout) badges.heard(shout)
+    const each = (get: (id: DishId) => number) => Object.fromEntries(DISHES.map(({ id }) => [id, get(id)])) as Record<DishId, number>
+    const fresh = badges.check({ stars: each(best.get), points: each(best.points), orders: orders.count(), now: { dish: open, stars: r.stars, seconds } })
+    $('order').hidden = !filled && !fresh.length
+    $('order').textContent = [filled && (plateFor(orders.count()) > plates ? t().ui.orderPlate : t().ui.orderDone), fresh.length && t().ui.newBadge.replace('{n}', fresh.join(', '))].filter(Boolean).join(' ')
+    shared = { dish: open, stars: r.stars, score, time: clock(seconds), quote: $('comment').textContent }
     $('parts').replaceChildren(...r.parts.map(([label, n]) => {
       const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
       dt.textContent = label; dd.textContent = `${n}/5`

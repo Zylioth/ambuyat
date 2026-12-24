@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGoo, step, score, hint, thickness, KETTLE_CAPACITY } from '../src/dishes/ambuyat/sim.ts'
-import { another, clock, points, meets, orderFor, plateFor, untilPlate } from '../src/rules.ts'
+import { another, clock, points, meets, orderFor, plateFor, untilPlate, wonBadges } from '../src/rules.ts'
 
 type Play = (t: number, water: number) => { pour: number; speed: number }
 function play(seconds: number, how: Play) {
@@ -72,6 +72,16 @@ test("nenek's order changes daily, can be met, and wins plates", () => {
   }
   assert.deepEqual([0, 1, 2, 3, 7].map(plateFor), [0, 1, 1, 2, 3])
   assert.deepEqual([0, 1, 3, 7, 9].map(untilPlate), [1, 2, 4, 0, 0])
+})
+
+test('badges are won for the right things', () => {
+  const none = { ambuyat: 0, wajid: 0, panggang: 0 }, now = { dish: 'ambuyat', stars: 3, seconds: 40 } as const
+  const k = { stars: { ...none, ambuyat: 3 }, points: { ...none, ambuyat: 500 }, orders: 0, heard: 0, now }
+  assert.deepEqual(wonBadges(k), ['first'])
+  assert.deepEqual(wonBadges({ ...k, now: { ...now, stars: 1 } }), ['first', 'scolded'])
+  assert.deepEqual(wonBadges({ ...k, now: { ...now, stars: 4, seconds: 19.9 } }), ['first', 'fast'])
+  assert.deepEqual(wonBadges({ ...k, now: { dish: 'wajid', stars: 4, seconds: 19 } }), ['first'])
+  assert.deepEqual(wonBadges({ stars: { ambuyat: 5, wajid: 5, panggang: 5 }, points: { ...none, wajid: 950 }, orders: 7, heard: 5, now }), ['first', 'table', 'stars', 'points', 'orders', 'allScolds'])
 })
 
 test('raw slurry gets no credit for being smooth', () => {
