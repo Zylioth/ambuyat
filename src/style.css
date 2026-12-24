@@ -54,6 +54,7 @@ dialog::backdrop{background:rgb(13 40 44/.35)}
 h2{margin:10px 0 4px;font-size:30px;line-height:1.05}.who{display:flex;align-items:flex-end;gap:8px;margin:0 0 14px}.who img{flex:none}
 #comment{flex:1;margin:0 0 12px;font-size:18px;line-height:1.2;font-weight:600;background:var(--teal);color:var(--cream);padding:10px 14px;border-radius:16px 16px 16px 4px}
 dl{margin:0 0 16px;display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between}dt{font-size:14px}dl div:last-child:nth-child(4){display:none}dd{margin:0;font-weight:700;font-size:20px}
+#settings h2{margin-top:0}#settings button{width:100%}#sound{background:#ecd9b0}#sound:hover{background:#e3cb97}#volumes{display:grid;gap:4px;margin:10px 0 6px}
 #iosTip{margin:0 0 4px;font-size:15px;background:var(--teal);color:var(--cream);padding:8px 14px;border-radius:12px}.row{display:flex;gap:8px}.row .main{flex:1}
 #update{background:var(--teal);color:var(--cream);margin-bottom:4px}#update:hover{background:#0a3a3f}
 #fail{position:absolute;inset:auto 16px 40%;background:var(--cream);padding:16px;border-radius:12px}
@@ -70,6 +71,6 @@ dl{margin:0 0 16px;display:grid;grid-template-columns:repeat(3,auto);justify-con
   #controls,.menu{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:14px;width:min(230px,31vw)}
   #dishes button{flex-direction:column;align-items:flex-start;gap:0;justify-content:center}#dishes small{text-align:left}
   .view,body[data-view=home] .view{top:-36vw;height:75vw}
-  dialog{margin:auto;padding:16px}h2{font-size:24px}#stars{font-size:32px}dl{margin-bottom:8px}.who{margin-bottom:8px}.who img{width:68px;height:80px}#comment{margin-bottom:6px;font-size:16px}
+  dialog{margin:auto;padding:16px}#settings{width:min(640px,calc(100vw - 32px))}#volumes{grid-template-columns:repeat(3,1fr);gap:8px}#settings .slider label{font-size:16px;white-space:nowrap;padding:8px 10px 0}h2{font-size:24px}#stars{font-size:32px}dl{margin-bottom:8px}.who{margin-bottom:8px}.who img{width:68px;height:80px}#comment{margin-bottom:6px;font-size:16px}
 }
 @media(prefers-reduced-motion:no-preference){.track b{transition:left .15s linear}}

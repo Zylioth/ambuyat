@@ -1,6 +1,6 @@
 import './style.css'
 import { registerSW } from 'virtual:pwa-register'
-import { Sound } from './audio.ts'
+import { CHANNELS, Sound } from './audio.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, START, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
@@ -28,8 +28,14 @@ const KEYS: Record<string, Key> = { ArrowLeft: 'left', ArrowRight: 'right', Arro
 const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 const starLabel = (n: number) => t().ui.stars.replace('{n}', String(n))
 
+/** The loading screen itself is in index.html, so it can show before this file arrives. */
+function loading(on: boolean) {
+  if (on) $('loading').querySelector('p')!.textContent = t().ui.wait
+  $('loading').hidden = !on
+}
+
 function start() {
-  const stage = $<HTMLCanvasElement>('stage'), result = $<HTMLDialogElement>('result')
+  const stage = $<HTMLCanvasElement>('stage'), result = $<HTMLDialogElement>('result'), settings = $<HTMLDialogElement>('settings')
   const sound = new Sound()
   let dirty = true
   const kitchen = new Kitchen(stage, () => { dirty = true })
@@ -46,7 +52,8 @@ function start() {
     $('title').textContent = s.home.title
     $('lang').textContent = lang === 'en' ? 'Bahasa Melayu' : 'English'
     $('lang').lang = lang === 'en' ? 'ms' : 'en'
-    for (const b of document.querySelectorAll('.sound')) b.textContent = `${s.ui.sound}: ${sound.on ? s.ui.on : s.ui.off}`
+    for (const c of CHANNELS) $(`volume-${c}`).previousElementSibling!.querySelector('span')!.textContent = s.ui[c]
+    $('sound').textContent = `${s.ui.sound}: ${sound.on ? s.ui.on : s.ui.off}`
     for (const { id, load } of DISHES) {
       const card = $(`dish-${id}`), stars = best.get(id), note = card.querySelector<HTMLElement>('small')!
       card.querySelector('b')!.textContent = s.dishes[id]
@@ -77,6 +84,7 @@ function start() {
     const mine = ++visit
     const card = $<HTMLButtonElement>(`dish-${id}`), note = card.querySelector('small')!
     note.textContent = t().ui.loading
+    const slow = setTimeout(() => loading(true), 250)
     try {
       const { make } = await load()
       if (mine !== visit) return
@@ -89,13 +97,19 @@ function start() {
       relabel()
     } catch (e) {
       console.error(e)
-      if (location.hash) history.replaceState(null, '', '#menu')
+      if (mine !== visit) return
+      history.replaceState(null, '', '#menu')
+      showTable('home')
       note.textContent = t().ui.noDish
+    } finally {
+      clearTimeout(slow)
+      if (opened) loading(false)
     }
   }
 
   // The dish lives in the address, so the phone's Back button goes dish, menu, start screen instead of closing the game.
   const route = () => {
+    if (settings.open) settings.close()
     const id = DISHES.find((d) => d.load && `#${d.id}` === location.hash)?.id
     if (id) void cook(id); else showTable(location.hash === '#menu' ? 'home' : 'start')
   }
@@ -107,6 +121,20 @@ function start() {
   for (const { id } of DISHES) $(`dish-${id}`).addEventListener('click', () => { location.hash = id })
 
   document.addEventListener('pointerdown', () => sound.start())
+
+  for (const c of CHANNELS) {
+    const el = document.createElement('div')
+    el.className = 'slider'
+    el.innerHTML = `<label for="volume-${c}"><span></span><output for="volume-${c}"></output></label><input id="volume-${c}" type="range" min="0" max="100" step="5" value="${sound.volume[c]}">`
+    const input = el.querySelector('input')!
+    const show = () => { input.style.setProperty('--v', `${input.value}%`); el.querySelector('output')!.textContent = `${input.value}%` }
+    input.addEventListener('input', () => { show(); sound.setVolume(c, Number(input.value)) })
+    // The river is always playing. The other two need a sample to judge by.
+    if (c !== 'river') input.addEventListener('change', () => { if (c === 'voice') void sound.say('runny'); else sound.play('fan') })
+    show()
+    $('volumes').append(el)
+  }
+  settings.addEventListener('close', () => sound.hush())
 
   let held = false
   stage.addEventListener('pointerdown', (e) => {
@@ -129,7 +157,9 @@ function start() {
   $('again').addEventListener('click', () => result.close())
   result.addEventListener('close', () => { sound.hush(); dish?.reset() })
   $('restart').addEventListener('click', () => { dish?.reset(); hintShown = '' })
-  for (const b of document.querySelectorAll('.sound')) b.addEventListener('click', () => { sound.toggle(); relabel() })
+  $('sound').addEventListener('click', () => { sound.toggle(); relabel() })
+  for (const b of document.querySelectorAll('.settings')) b.addEventListener('click', () => { sound.quiet(); settings.showModal() })
+  $('done').addEventListener('click', () => settings.close())
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
 
@@ -159,7 +189,7 @@ function start() {
     if (voice) void sound.say(voice)
   }
 
-  let last = performance.now()
+  let last = performance.now(), opened = false
   function frame(now: number) {
     requestAnimationFrame(frame)
     const gap = (now - last) / 1000
@@ -167,9 +197,11 @@ function start() {
     if (gap < 0.01) return
     last = now
     if (!dish) {
-      if (dirty) { dirty = false; kitchen.render() }
+      if (dirty) { dirty = false; kitchen.render(); if (!opened) { opened = true; requestAnimationFrame(() => loading(false)) } }
       return
     }
+    if (!opened) { opened = true; requestAnimationFrame(() => loading(false)) }
+    if (settings.open) return
     // A long gap means the player switched apps, so the pot waits for them.
     if (gap > 0.5) return
     const dt = Math.min(gap, 0.05)
@@ -200,6 +232,7 @@ $('update').addEventListener('click', () => void update(true))
 
 try { start() } catch (e) {
   console.error(e)
+  loading(false)
   $('fail').textContent = t().ui.noWebgl
   $('fail').hidden = false
 }

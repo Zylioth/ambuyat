@@ -1,4 +1,5 @@
 import ambienceUrl from './assets/ambience.mp3'
+import { store } from './text.ts'
 import caramelUrl from './assets/cooking/caramel.mp3'
 import fanUrl from './assets/cooking/fan.mp3'
 import grillUrl from './assets/cooking/grill.mp3'
@@ -12,9 +13,15 @@ async function load(ctx: AudioContext, url: string) {
     : await (await fetch(url)).arrayBuffer())
 }
 
+export type Channel = 'river' | 'cooking' | 'voice'
+export const CHANNELS: Channel[] = ['river', 'cooking', 'voice']
+
 /** The river, the fire, the caramel, the fan and nenek's voice are recordings. Everything else is made from filtered noise. */
 export class Sound {
   on = true
+  /** What the player set in Settings, 0..100. The river starts low because it never stops. */
+  readonly volume: Record<Channel, number> = { river: 40, cooking: 100, voice: 100 }
+  private bus?: Record<Channel, GainNode>
   private ctx?: AudioContext
   private pourGain?: GainNode
   private stirGain?: GainNode
@@ -25,6 +32,22 @@ export class Sound {
   private noise?: AudioBuffer
   private voice?: AudioBufferSourceNode
   private saying = 0
+
+  constructor() {
+    for (const c of CHANNELS) {
+      const saved = store.get(`dapur.volume.${c}`)
+      if (saved !== null && Number(saved) >= 0 && Number(saved) <= 100) this.volume[c] = Number(saved)
+    }
+  }
+
+  /** Squared, so the slider sounds even from quiet to loud. */
+  private gainOf(c: Channel) { return (this.volume[c] / 100) ** 2 }
+
+  setVolume(c: Channel, value: number) {
+    this.volume[c] = value
+    store.set(`dapur.volume.${c}`, String(value))
+    if (this.ctx) this.bus?.[c].gain.setTargetAtTime(this.gainOf(c), this.ctx.currentTime, 0.03)
+  }
 
   /** iPhones mute web pages with the ringer switch unless the page counts as media, like a music app. */
   private asMedia() {
@@ -38,6 +61,8 @@ export class Sound {
     if (this.ctx) { if (this.on && this.ctx.state === 'suspended') void this.ctx.resume(); return }
     try {
       const ctx = new AudioContext()
+      const channel = (c: Channel) => { const g = new GainNode(ctx, { gain: this.gainOf(c) }); g.connect(ctx.destination); return g }
+      const bus = this.bus = { river: channel('river'), cooking: channel('cooking'), voice: channel('voice') }
       const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
       const data = buffer.getChannelData(0)
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
@@ -45,7 +70,7 @@ export class Sound {
         const src = new AudioBufferSourceNode(ctx, { buffer, loop: true })
         const filter = new BiquadFilterNode(ctx, { type, frequency: hz, Q: q })
         const gain = new GainNode(ctx, { gain: 0 })
-        src.connect(filter).connect(gain).connect(ctx.destination)
+        src.connect(filter).connect(gain).connect(bus.cooking)
         src.start(0, Math.random())
         return { filter, gain }
       }
@@ -53,13 +78,13 @@ export class Sound {
       const stir = layer('bandpass', 500, 3)
       this.stirGain = stir.gain
       this.stirFilter = stir.filter
-      this.sizzleGain = this.loop(ctx, grillUrl)
-      this.boilGain = this.loop(ctx, caramelUrl)
+      this.sizzleGain = this.loop(ctx, grillUrl, bus.cooking)
+      this.boilGain = this.loop(ctx, caramelUrl, bus.cooking)
       load(ctx, fanUrl).then((b) => { this.fan = b }, (e) => console.warn('No fan sound', e))
       this.noise = buffer
       this.ctx = ctx
       // Water and evening insects by Kampong Ayer, quietly under everything.
-      this.loop(ctx, ambienceUrl).gain.linearRampToValueAtTime(3, ctx.currentTime + 3)
+      this.loop(ctx, ambienceUrl, bus.river).gain.linearRampToValueAtTime(3, ctx.currentTime + 3)
       if (!this.on) void ctx.suspend()
     } catch { this.on = false }
   }
@@ -75,9 +100,9 @@ export class Sound {
   }
 
   /** A recording that repeats for good, silent until its gain is raised. */
-  private loop(ctx: AudioContext, url: string) {
+  private loop(ctx: AudioContext, url: string, out: GainNode) {
     const gain = new GainNode(ctx, { gain: 0 })
-    gain.connect(ctx.destination)
+    gain.connect(out)
     load(ctx, url).then((buffer) => {
       const src = new AudioBufferSourceNode(ctx, { buffer, loop: true })
       src.connect(gain)
@@ -95,7 +120,7 @@ export class Sound {
       const buffer = await load(ctx, url)
       if (mine !== this.saying) return
       this.voice = new AudioBufferSourceNode(ctx, { buffer })
-      this.voice.connect(ctx.destination)
+      this.voice.connect(this.bus!.voice)
       this.voice.start()
     } catch (e) { console.warn('No voice', e) }
   }
@@ -120,7 +145,7 @@ export class Sound {
     if (!this.ctx || !this.noise) return
     if (name === 'fan' && this.fan) {
       const src = new AudioBufferSourceNode(this.ctx, { buffer: this.fan })
-      src.connect(this.ctx.destination); src.start()
+      src.connect(this.bus!.cooking); src.start()
       return
     }
     const [from, to, seconds, loud] = { leaf: [2600, 5200, 0.22, 0.22], fan: [350, 900, 0.34, 0.5], tick: [1800, 1200, 0.05, 0.4] }[name]
@@ -130,7 +155,7 @@ export class Sound {
     filter.frequency.linearRampToValueAtTime(to, now + seconds)
     gain.gain.linearRampToValueAtTime(loud, now + seconds * 0.3)
     gain.gain.linearRampToValueAtTime(0, now + seconds)
-    src.connect(filter).connect(gain).connect(this.ctx.destination)
+    src.connect(filter).connect(gain).connect(this.bus!.cooking)
     src.start(now, Math.random()); src.stop(now + seconds)
   }
 
@@ -141,7 +166,7 @@ export class Sound {
     const gain = new GainNode(this.ctx, { gain: 0.25 })
     osc.frequency.exponentialRampToValueAtTime(420, now + 0.12)
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2)
-    osc.connect(gain).connect(this.ctx.destination)
+    osc.connect(gain).connect(this.bus!.cooking)
     osc.start(); osc.stop(now + 0.22)
   }
 

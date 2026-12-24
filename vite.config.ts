@@ -7,6 +7,17 @@ const names: Plugin = {
   transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%SHORT_NAME%', SHORT_NAME).replaceAll('%NAME%', NAME).replaceAll('%SITE%', SITE) },
 }
 
+/** Moves the stylesheet below the loading screen, so the screen does not wait for it. */
+const loadingFirst: Plugin = {
+  name: 'loading-first',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: (html) => {
+    const link = html.match(/ *<link rel="stylesheet"[^>]*>\n?/)?.[0]
+    if (!link) throw new Error('No stylesheet to move')
+    return html.replace(link, '').replace('<!-- styles -->', () => link.trim())
+  } },
+}
+
 /** Folds the script and styles into index.html, for hosts that take a single page. */
 const oneFile: Plugin = {
   name: 'one-file',
@@ -36,10 +47,11 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     define: { 'import.meta.env.VITE_EMBED': JSON.stringify(embed) },
-    build: { outDir: embed ? 'dist-embed' : 'dist', assetsInlineLimit: (file: string, content: Buffer) => embed || (!file.endsWith('.mp3') && content.length < 60_000), chunkSizeWarningLimit: 900, copyPublicDir: !embed, rolldownOptions: embed ? { output: { codeSplitting: false } } : {} },
+    build: { outDir: embed ? 'dist-embed' : 'dist', assetsInlineLimit: (file: string, content: Buffer) => embed || (!/\.(mp3|woff2)$/.test(file) && content.length < 60_000), chunkSizeWarningLimit: 900, copyPublicDir: !embed, rolldownOptions: embed ? { output: { codeSplitting: false } } : {} },
     server: { host: true, port: 5173, strictPort: true },
     plugins: [
       names,
+      loadingFirst,
       VitePWA({
         disable: embed,
         registerType: 'prompt',
