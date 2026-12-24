@@ -2,7 +2,7 @@ import './style.css'
 import { registerSW } from 'virtual:pwa-register'
 import { CHANNELS, Sound } from './audio.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
-import { HOME, START, makeHome } from './home.ts'
+import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
@@ -49,6 +49,7 @@ function start() {
     const s = t()
     document.documentElement.lang = lang
     for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = String(s.ui[el.dataset.t as keyof typeof s.ui])
+    for (const el of document.querySelectorAll<HTMLElement>('[data-l]')) el.setAttribute('aria-label', String(s.ui[el.dataset.l as keyof typeof s.ui]))
     $('title').textContent = s.home.title
     $('lang').textContent = lang === 'en' ? 'Bahasa Melayu' : 'English'
     $('lang').lang = lang === 'en' ? 'ms' : 'en'
@@ -64,6 +65,16 @@ function start() {
     hintShown = ''
   }
 
+  /** Sticks each name tag in front of its dish, wherever the camera put it. */
+  function placeTags() {
+    if (document.body.dataset.view !== 'home') return
+    for (const o of table!.dishes) {
+      const tag = $(`dish-${o.userData.dish}`), { x, y } = kitchen.screenOf(o.userData.tag), half = tag.offsetWidth / 2 + 6
+      tag.style.left = `${Math.min(innerWidth - half, Math.max(half, x))}px`
+      tag.style.top = `${Math.min(innerHeight - tag.offsetHeight - 12, y)}px`
+    }
+  }
+
   /** Both the start screen and the dish menu show nenek's table. */
   function showTable(view: 'start' | 'home') {
     visit++
@@ -71,7 +82,7 @@ function start() {
     dish?.dispose()
     dish = null; open = null
     table = makeHome()
-    kitchen.show(table.root, view === 'start' ? START : HOME)
+    kitchen.show(table.root, HOME)
     document.body.dataset.view = view
     // The cards do the same job as tapping the food, so screen readers can skip the picture.
     stage.tabIndex = -1; stage.setAttribute('aria-hidden', 'true')
@@ -156,9 +167,16 @@ function start() {
 
   $('again').addEventListener('click', () => result.close())
   result.addEventListener('close', () => { sound.hush(); dish?.reset() })
-  $('restart').addEventListener('click', () => { dish?.reset(); hintShown = '' })
+  $('restart').addEventListener('click', () => { settings.close(); dish?.reset(); hintShown = '' })
   $('sound').addEventListener('click', () => { sound.toggle(); relabel() })
-  for (const b of document.querySelectorAll('.settings')) b.addEventListener('click', () => { sound.quiet(); settings.showModal() })
+  for (const b of document.querySelectorAll('.settings')) b.addEventListener('click', () => {
+    const s = t().ui
+    sound.quiet()
+    $('settingsTitle').textContent = dish ? s.paused : s.settings
+    $('done').textContent = dish ? s.resume : s.done
+    $('cooking').hidden = !dish
+    settings.showModal()
+  })
   $('done').addEventListener('click', () => settings.close())
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
@@ -173,7 +191,13 @@ function start() {
     const r = dish?.result()
     if (!r || !open) return
     best.set(open, r.stars)
-    $('stars').textContent = starText(r.stars)
+    $('stars').replaceChildren(...[...starText(r.stars)].map((star, i) => {
+      const el = document.createElement('span')
+      el.textContent = star
+      if (i < r.stars) { el.className = 'won'; el.style.setProperty('--i', String(i)) }
+      return el
+    }))
+    result.classList.toggle('angry', r.stars === 1)
     $('stars').setAttribute('aria-label', starLabel(r.stars))
     $('verdict').textContent = r.title
     const shout = r.stars === 1 ? scold(open) : undefined
@@ -197,7 +221,7 @@ function start() {
     if (gap < 0.01) return
     last = now
     if (!dish) {
-      if (dirty) { dirty = false; kitchen.render(); if (!opened) { opened = true; requestAnimationFrame(() => loading(false)) } }
+      if (dirty) { dirty = false; kitchen.render(); placeTags(); if (!opened) { opened = true; requestAnimationFrame(() => loading(false)) } }
       return
     }
     if (!opened) { opened = true; requestAnimationFrame(() => loading(false)) }

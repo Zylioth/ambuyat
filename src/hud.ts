@@ -9,7 +9,7 @@ export function gauge(text: string, good: readonly [number, number]) {
   zone.style.width = `${(good[1] - good[0]) * 100}%`
   let shown = -1
   /** value runs 0..1 across the track. */
-  return { el, set(value: number) { const p = Math.round(Math.min(1, Math.max(0, value)) * 200) / 2; if (p !== shown) needle.style.left = `${shown = p}%` } }
+  return { el, set(value: number) { const p = Math.round(Math.min(1, Math.max(0, value)) * 200) / 2; if (p === shown) return; needle.style.left = `${shown = p}%`; el.classList.toggle('in', value >= good[0] && value <= good[1]) } }
 }
 
 export function button(text: string, onClick: () => void, main = true) {

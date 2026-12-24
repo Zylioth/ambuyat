@@ -85,6 +85,12 @@ export class Kitchen {
     return this.cast(x, y).ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -height), new THREE.Vector3())
   }
 
+  /** Where a point in the scene appears on the screen. */
+  screenOf(point: THREE.Vector3) {
+    const p = point.clone().project(this.camera), box = this.canvas.getBoundingClientRect()
+    return { x: box.left + ((p.x + 1) / 2) * box.width, y: box.top + ((1 - p.y) / 2) * box.height }
+  }
+
   /** Which of these objects is under a screen point, if any. */
   pick(x: number, y: number, from: THREE.Object3D[]) {
     const hit = this.cast(x, y).intersectObjects(from, true)[0]

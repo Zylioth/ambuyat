@@ -59,54 +59,50 @@
   <canvas id="stage"></canvas>
 
   <section class="start" aria-labelledby="name">
-    <div class="top">
-      <button id="lang" type="button"></button>
-      <button class="settings" type="button" data-t="settings"></button>
-      <button id="install" type="button" data-t="install" hidden></button>
-    </div>
-    <h1 id="name">%NAME%</h1>
+    <button class="settings icon" type="button" data-l="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9m6 0h3M3 17h3m6 0h9M12 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg></button>
+    <h1 id="name" class="board">%NAME%</h1>
     <div class="menu">
       <button id="update" type="button" data-t="update" hidden></button>
       <p id="iosTip" data-t="ios" hidden></p>
       <button id="play" type="button" class="main" data-t="play"></button>
+      <div class="row"><button id="lang" type="button"></button><button id="install" type="button" data-t="install" hidden></button></div>
     </div>
   </section>
 
   <section class="home" aria-labelledby="title">
-    <div class="top">
-      <button id="back" type="button" data-t="back"></button>
-      <button class="settings" type="button" data-t="settings"></button>
+    <div class="bar">
+      <button id="back" class="icon" type="button" data-l="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7l7 7"/></svg></button>
+      <h1 id="title" class="bubble"></h1>
+      <button class="settings icon" type="button" data-l="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9m6 0h3M3 17h3m6 0h9M12 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg></button>
     </div>
-    <h1 id="title"></h1>
-    <div class="menu">
-      <div id="dishes"></div>
-    </div>
+    <div id="dishes"></div>
   </section>
 
   <section class="cook" aria-labelledby="hint">
-    <div class="top">
-      <button id="menu" type="button" data-t="menu"></button>
-      <button id="restart" type="button" data-t="restart"></button>
-      <button class="settings" type="button" data-t="settings"></button>
+    <div class="bar">
+      <img src="./src/assets/nenek-face.webp" width="56" height="64" alt="">
+      <p id="hint" class="bubble" role="status"></p>
+      <button id="pause" class="settings icon" type="button" data-l="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
     </div>
-    <div class="say"><img src="./src/assets/nenek-face.webp" width="60" height="60" alt=""><p id="hint" role="status"></p></div>
     <div id="gauges"></div>
     <div id="controls"></div>
   </section>
 </main>
 
 <dialog id="result" aria-labelledby="verdict">
+  <img src="./src/assets/nenek.webp" width="341" height="400" alt="Nenek">
+  <p id="comment" class="bubble"></p>
   <p id="stars" role="img"></p>
   <h2 id="verdict"></h2>
-  <div class="who"><img src="./src/assets/nenek.webp" width="102" height="120" alt="Nenek"><p id="comment"></p></div>
   <dl id="parts"></dl>
-  <div class="row"><button id="toMenu" type="button" data-t="menu"></button><button id="again" type="button" class="main" data-t="again"></button></div>
+  <div class="row"><button id="toMenu" type="button" data-t="menu"></button><button id="again" type="button" class="main" autofocus data-t="again"></button></div>
 </dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
-  <h2 id="settingsTitle" data-t="settings"></h2>
-  <button id="sound" type="button"></button>
+  <h2 id="settingsTitle"></h2>
   <div id="volumes"></div>
-  <button id="done" type="button" class="main" data-t="done"></button>
+  <button id="sound" type="button"></button>
+  <div id="cooking" class="row"><button id="restart" type="button" data-t="restart"></button><button id="menu" type="button" data-t="menu"></button></div>
+  <button id="done" type="button" class="main" autofocus></button>
 </dialog>
 <p id="fail" role="alert" hidden></p>
 <script type="module" src="/src/main.ts"></script>
