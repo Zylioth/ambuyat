@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     define: { 'import.meta.env.VITE_EMBED': JSON.stringify(embed) },
-    build: { outDir: embed ? 'dist-embed' : 'dist', assetsInlineLimit: 100_000, chunkSizeWarningLimit: 900, copyPublicDir: !embed },
+    build: { outDir: embed ? 'dist-embed' : 'dist', assetsInlineLimit: 100_000, chunkSizeWarningLimit: 900, copyPublicDir: !embed, rolldownOptions: embed ? { output: { codeSplitting: false } } : {} },
     server: { host: true, port: 5173, strictPort: true },
     plugins: [
       names,
@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['icon-192.png'],
         workbox: { globPatterns: ['**/*.{js,css,html,png,woff2}'] },
         manifest: {
-          name: NAME, short_name: SHORT_NAME, description: "Make ambuyat, Brunei's sago starch dish.",
+          name: NAME, short_name: SHORT_NAME, description: "Cook Bruneian dishes in nenek's kitchen.",
           display: 'standalone', orientation: 'portrait', background_color: '#0d4a50', theme_color: '#0d4a50',
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

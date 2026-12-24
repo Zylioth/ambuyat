@@ -38,6 +38,7 @@ export class GooSurface {
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3).setUsage(THREE.DynamicDrawUsage))
     // Lumps ride round whole, so they get coordinates that turn but never shear.
     geo.setAttribute('aLump', new THREE.BufferAttribute(new Float32Array(COUNT * 2), 2).setUsage(THREE.DynamicDrawUsage))
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3).setUsage(THREE.DynamicDrawUsage))
     geo.setAttribute('aDisc', new THREE.BufferAttribute(disc, 2).setUsage(THREE.DynamicDrawUsage))
 
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.16, metalness: 0, transparent: true, envMapIntensity: 0.9 })
@@ -74,6 +75,25 @@ export class GooSurface {
     this.mesh.frustumCulled = false
   }
 
+  /** Normals from neighbouring grid points: much cheaper on phones than computeVertexNormals. */
+  private shade(p: Float32Array) {
+    const attr = this.mesh.geometry.attributes.normal as THREE.BufferAttribute
+    const n = attr.array as Float32Array
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const k = j * N + i
+      const l = (i > 0 ? k - 1 : k) * 3, r = (i < N - 1 ? k + 1 : k) * 3
+      const u = (j > 0 ? k - N : k) * 3, d = (j < N - 1 ? k + N : k) * 3
+      const ax = p[r] - p[l], ay = p[r + 1] - p[l + 1], az = p[r + 2] - p[l + 2]
+      const bx = p[d] - p[u], by = p[d + 1] - p[u + 1], bz = p[d + 2] - p[u + 2]
+      let x = by * az - bz * ay, y = bz * ax - bx * az, z = bx * ay - by * ax
+      // The square grid folds flat at its four corners on the rim.
+      const len = Math.hypot(x, y, z)
+      if (len < 1e-9) { x = 0; y = 1; z = 0 } else { x /= len; y /= len; z /= len }
+      n[k * 3] = x; n[k * 3 + 1] = y; n[k * 3 + 2] = z
+    }
+    attr.needsUpdate = true
+  }
+
   reset() {
     for (const a of [this.wave, this.waveV, this.paste, this.swirl, this.omega]) a.fill(0)
     this.stirred = 0
@@ -101,10 +121,10 @@ export class GooSurface {
       smooth(wave)
       for (let k = 0; k < COUNT; k++) {
         const dx = ux[k] - s.sx, dz = uz[k] - s.sz
-        let force = Math.exp(-(dx * dx + dz * dz) * 45) * s.dip * push * (dx * dirX + dz * dirZ) * 12.8
+        let force = falloff(dx * dx + dz * dz, 45) * s.dip * push * (dx * dirX + dz * dirZ) * 12.8
         if (s.pour > 0) {
           const qx = ux[k] - s.px, qz = uz[k] - s.pz
-          force -= Math.exp(-(qx * qx + qz * qz) * 90) * s.pour * (2 + Math.random() * 4)
+          force -= falloff(qx * qx + qz * qz, 90) * s.pour * (2 + Math.random() * 4)
         }
         waveV[k] = (waveV[k] + (lap[k] * 620 - wave[k] * 14 + force) * h) * damp
       }
@@ -115,7 +135,7 @@ export class GooSurface {
     const relax = 0.55
     for (let k = 0; k < COUNT; k++) {
       const dx = ux[k] - s.sx, dz = uz[k] - s.sz
-      const near = Math.exp(-(dx * dx + dz * dz) * 38) * s.dip
+      const near = falloff(dx * dx + dz * dz, 38) * s.dip
       const ahead = (dx * dirX + dz * dirZ) * 6
       const dig = near * push * (ahead * 0.9 - 0.32)
       paste[k] = clampAbs(paste[k] + (dig + lap[k] * 3.2 - paste[k] * relax) * dt, 0.2)
@@ -154,12 +174,15 @@ export class GooSurface {
       l[k * 2] = ux[k] * cos + uz[k] * sin; l[k * 2 + 1] = uz[k] * cos - ux[k] * sin
     }
     pos.needsUpdate = disc.needsUpdate = lumpAttr.needsUpdate = true
-    this.mesh.geometry.computeVertexNormals()
+    this.shade(p)
     this.uniforms.uCook.value = s.cook
     this.uniforms.uLumps.value = s.lumps
     this.mesh.material.roughness = 0.3 - s.cook * 0.18
   }
 }
+
+/** A bump that fades with distance. Skips the slow exp() where it would be close to nothing. */
+const falloff = (d2: number, tight: number) => (d2 * tight > 7 ? 0 : Math.exp(-d2 * tight))
 
 const clampAbs = (v: number, m: number) => Math.max(-m, Math.min(m, v))
 

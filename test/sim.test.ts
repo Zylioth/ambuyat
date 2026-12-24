@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { newGoo, step, score, hint, thickness, KETTLE_CAPACITY } from '../src/sim.ts'
+import { newGoo, step, score, hint, thickness, KETTLE_CAPACITY } from '../src/dishes/ambuyat/sim.ts'
 
 type Play = (t: number, water: number) => { pour: number; speed: number }
 function play(seconds: number, how: Play) {

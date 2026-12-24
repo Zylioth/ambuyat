@@ -130,3 +130,117 @@ export const softDot = () => canvasTexture(64, 64, (c) => {
   r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)')
   c.fillStyle = r; c.fillRect(0, 0, 64, 64)
 })
+
+const ring = (points: number[][], material: THREE.Material) =>
+  new THREE.Mesh(new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), 40), material)
+
+function makePlate(color: string) {
+  return ring([[0, 0.03], [0.6, 0.04], [0.82, 0.13], [0.86, 0.13], [0.64, 0], [0, 0]], std(color, 0.3, { side: THREE.DoubleSide }))
+}
+
+/** A finished bowl of ambuyat with a candas resting on the rim. */
+export function makeAmbuyatServing() {
+  const g = new THREE.Group()
+  const bowl = makeBowl()
+  bowl.scale.setScalar(0.62)
+  const goo = new THREE.Mesh(new THREE.SphereGeometry(0.86, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2), std('#d9cba8', 0.12, { transparent: true, opacity: 0.93 }))
+  goo.scale.y = 0.2; goo.position.y = 0.46
+  const curl = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.09, 12, 32, Math.PI * 1.5), std('#e2d6b8', 0.12))
+  curl.rotation.x = -Math.PI / 2; curl.position.set(0.05, 0.6, 0.05); curl.scale.z = 0.7
+  const candas = new THREE.Group(), bamboo = std('#d9b56b', 0.6)
+  for (const side of [-1, 1]) {
+    const prong = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.016, 1.35, 8), bamboo)
+    prong.rotation.z = side * 0.06; prong.position.x = side * 0.045
+    candas.add(prong)
+  }
+  candas.position.set(0.62, 0.95, 0); candas.rotation.set(0.25, 0, -0.95)
+  g.add(bowl, goo, curl, candas)
+  return shadowed(g)
+}
+
+/** Flat parcels folded from nyirik leaf with a long seam, and one opened to show the rice. */
+export function makeWajidPlate() {
+  const g = new THREE.Group()
+  g.add(makePlate('#fff3dc'))
+  const leaf = canvasTexture(256, 128, (c) => {
+    c.fillStyle = '#2f7a1e'; c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 40; i++) { c.fillStyle = i % 2 ? 'rgba(20,60,10,.28)' : 'rgba(150,210,80,.16)'; c.fillRect(0, i * 3.2, 256, 1.6) }
+    c.fillStyle = 'rgba(14,42,14,.6)'
+    for (const x of [40, 196]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 16, 0); c.lineTo(x - 8, 128); c.lineTo(x - 22, 128); c.fill() }
+  })
+  const green = std('#ffffff', 0.28, { map: leaf }), seam = std('#1d4a14', 0.35)
+
+  // A box puffed up in the middle and pinched at the ends.
+  const body = new THREE.BoxGeometry(0.62, 0.17, 0.32, 14, 4, 8)
+  const p = body.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const u = Math.abs(p.getX(i)) / 0.31, w = Math.abs(p.getZ(i)) / 0.16
+    p.setY(i, p.getY(i) * (1.15 - 0.45 * u ** 4 - 0.4 * w ** 3))
+    p.setZ(i, p.getZ(i) * (1 - 0.1 * u ** 3))
+  }
+  body.computeVertexNormals()
+  const parcel = (x: number, y: number, z: number, turn: number, tilt = 0) => {
+    const o = new THREE.Group()
+    const flap = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.012, 0.035), seam)
+    flap.position.set(0, 0.1, 0.03)
+    o.add(new THREE.Mesh(body, green), flap)
+    o.position.set(x, y, z); o.rotation.set(tilt, turn, 0)
+    g.add(o)
+  }
+  parcel(-0.3, 0.15, -0.24, 1.2); parcel(0.02, 0.15, -0.28, 1.45); parcel(0.34, 0.15, -0.22, 1.75)
+  parcel(-0.14, 0.32, -0.26, 1, 0.1); parcel(0.2, 0.32, -0.26, 1.9, 0.1)
+
+  const open = new THREE.PlaneGeometry(1.35, 0.46, 20, 6)
+  const q = open.attributes.position
+  for (let i = 0; i < q.count; i++) {
+    const u = Math.abs(q.getX(i)) / 0.675, w = q.getY(i) / 0.23
+    q.setXYZ(i, q.getX(i), q.getY(i) * Math.sqrt(1 - u ** 3 * 0.96), w * w * 0.07 + u * u * 0.05)
+  }
+  open.computeVertexNormals()
+  const sheet = new THREE.Mesh(open, std('#dfe8c8', 0.5, { map: leaf, side: THREE.DoubleSide }))
+  sheet.rotation.x = -Math.PI / 2; sheet.position.set(0, 0.15, 0.36)
+  const grains = canvasTexture(256, 256, (c) => {
+    c.fillStyle = '#6b2c08'; c.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 1500; i++) {
+      c.fillStyle = ['#a3510f', '#8a3f0b', '#b9651a', '#7a3509'][i % 4]
+      c.beginPath(); c.ellipse(Math.random() * 256, Math.random() * 256, 6, 2.6, Math.random() * 3, 0, 7); c.fill()
+    }
+  })
+  const rice = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.56, 8, 20), std('#b88460', 0.42, { map: grains, bumpMap: grains, bumpScale: 2.5 }))
+  rice.rotation.z = Math.PI / 2; rice.position.set(0, 0.24, 0.36)
+  g.add(sheet, rice)
+  return shadowed(g)
+}
+
+/** Grilled rolls in charred banana leaf, pinned at both ends. */
+export function makePanggangPlate() {
+  const g = new THREE.Group()
+  g.add(makePlate('#1c7f86'))
+  const leaf = canvasTexture(256, 128, (c) => {
+    c.fillStyle = '#7d8a3c'; c.fillRect(0, 0, 256, 128)
+    for (let i = 0; i < 64; i++) { c.fillStyle = `rgba(50,60,20,${0.1 + Math.random() * 0.2})`; c.fillRect(i * 4, 0, 1.5, 128) }
+    for (let i = 0; i < 5; i++) {
+      const y = 12 + i * 26, burn = c.createLinearGradient(0, y - 8, 0, y + 8)
+      burn.addColorStop(0, 'rgba(35,20,10,0)'); burn.addColorStop(0.5, 'rgba(35,20,10,.85)'); burn.addColorStop(1, 'rgba(35,20,10,0)')
+      c.fillStyle = burn; c.fillRect(0, y - 8, 256, 16)
+    }
+  })
+  const skin = std('#ffffff', 0.65, { map: leaf }), rice = std('#f6ecd2', 0.6), wood = std('#d9b56b', 0.7)
+  const roll = (x: number, y: number, z: number, turn: number) => {
+    const r = new THREE.Group()
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.135, 1.05, 20, 1, true), skin)
+    skin.side = THREE.DoubleSide
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.92, 16), rice)
+    r.add(log, core)
+    for (const end of [-0.46, 0.46]) {
+      const pick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 6), wood)
+      pick.rotation.z = Math.PI / 2; pick.position.y = end
+      r.add(pick)
+    }
+    r.rotation.set(Math.PI / 2, 0, turn)
+    r.position.set(x, y, z)
+    g.add(r)
+  }
+  roll(-0.3, 0.19, 0, 0.5); roll(0, 0.19, 0, 0.5); roll(0.3, 0.19, 0, 0.5); roll(-0.02, 0.42, 0.02, 0.15)
+  return shadowed(g)
+}

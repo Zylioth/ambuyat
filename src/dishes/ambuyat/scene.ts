@@ -1,17 +1,15 @@
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import type { Kitchen } from '../../kitchen.ts'
+import { bowlRadiusAt, makeBowl, makeKettle, makeSides, makeSpoon, softDot } from '../../models.ts'
 import { GooSurface, Strand } from './goo.ts'
-import { bowlRadiusAt, makeBowl, makeKettle, makeSides, makeSpoon, makeTable, softDot } from './models.ts'
 import { KETTLE_CAPACITY, thickness, type Goo } from './sim.ts'
 
 const LIFT_SECONDS = 2.6
 const POUR_AT = new THREE.Vector2(-0.3, -0.42) // in bowl units
 const levelFor = (water: number) => 0.4 + (water / KETTLE_CAPACITY) * 0.5
 
-export class Kitchen {
-  private renderer: THREE.WebGLRenderer
-  private scene = new THREE.Scene()
-  private camera = new THREE.PerspectiveCamera(46, 1, 0.1, 60)
+export class AmbuyatScene {
+  readonly root = new THREE.Group()
   private goo = new GooSurface()
   private spoon = makeSpoon()
   private kettle = makeKettle()
@@ -23,81 +21,37 @@ export class Kitchen {
   private pos = new THREE.Vector2(0.35, 0.3)
   private vel = new THREE.Vector2()
   private target = new THREE.Vector2(0.35, 0.3)
-  private ray = new THREE.Raycaster()
   private level = levelFor(0)
   private pourShown = 0
   private liftTime = -1
-  private pixelRatio = Math.min(devicePixelRatio, 2)
-  private slow = 0
-  private calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  constructor(private canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' })
-    this.renderer.setPixelRatio(this.pixelRatio)
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 1.05
-    this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFShadowMap
-    const pmrem = new THREE.PMREMGenerator(this.renderer)
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    this.scene.environmentIntensity = 0.55
-    pmrem.dispose()
-
-    const sun = new THREE.DirectionalLight('#ffd9a0', 2.6)
-    sun.position.set(3.5, 6, -2.5)
-    sun.castShadow = true
-    sun.shadow.mapSize.set(1024, 1024)
-    sun.shadow.radius = 4
-    Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 14 })
-    sun.shadow.normalBias = 0.03
-    this.scene.add(sun, new THREE.HemisphereLight('#ffe9c9', '#6a4326', 0.9))
-
+  constructor(private kitchen: Kitchen) {
     const sides = makeSides(); sides.position.set(1.55, 0, -2.35)
-    this.scene.add(makeTable(), makeBowl(), sides, this.goo.mesh, this.spoon, this.kettle)
-
     const wet = new THREE.MeshStandardMaterial({ color: '#e6f4f2', roughness: 0.08, transparent: true, opacity: 0.6 })
     const sticky = new THREE.MeshStandardMaterial({ color: '#cfc2a4', roughness: 0.14, transparent: true, opacity: 0.86 })
     this.stream = new Strand(16, wet)
     this.strands = [0, 1, 2, 3].map(() => new Strand(22, sticky))
     this.blob = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 18), sticky)
     this.blob.visible = false
-    this.scene.add(this.stream.mesh, ...this.strands.map((s) => s.mesh), this.blob)
+    this.root.add(makeBowl(), sides, this.goo.mesh, this.spoon, this.kettle, this.stream.mesh, ...this.strands.map((s) => s.mesh), this.blob)
 
     const dropGeo = new THREE.SphereGeometry(0.045, 8, 6)
     for (let i = 0; i < 16; i++) {
       const mesh = new THREE.Mesh(dropGeo, sticky); mesh.visible = false
-      this.drops.push({ mesh, v: new THREE.Vector3() }); this.scene.add(mesh)
+      this.drops.push({ mesh, v: new THREE.Vector3() }); this.root.add(mesh)
     }
-    if (!this.calm) {
+    if (!kitchen.calm) {
       const map = softDot()
       for (let i = 0; i < 9; i++) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0 }))
-        this.steam.push(s); this.scene.add(s)
+        this.steam.push(s); this.root.add(s)
       }
     }
-    this.resize()
-    addEventListener('resize', () => this.resize())
-  }
-
-  private resize() {
-    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight
-    this.renderer.setSize(w, h, false)
-    const aspect = w / h
-    this.camera.aspect = aspect
-    // Back away until the bowl fits the width of a narrow phone.
-    const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))
-    const dist = Math.max(6.6, 1.85 / (half * aspect) + 0.6)
-    const pitch = THREE.MathUtils.degToRad(41)
-    this.camera.position.set(0, 0.45 + Math.sin(pitch) * dist, Math.cos(pitch) * dist)
-    this.camera.lookAt(0, 0.45, 0)
-    this.camera.updateProjectionMatrix()
   }
 
   /** Point the spoon at a screen position. */
-  aim(clientX: number, clientY: number) {
-    const box = this.canvas.getBoundingClientRect()
-    this.ray.setFromCamera(new THREE.Vector2(((clientX - box.left) / box.width) * 2 - 1, 1 - ((clientY - box.top) / box.height) * 2), this.camera)
-    const hit = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -this.level), new THREE.Vector3())
+  aim(x: number, y: number) {
+    const hit = this.kitchen.pointAt(x, y, this.level)
     if (!hit) return
     const r = bowlRadiusAt(this.level)
     this.target.set(hit.x / r, hit.z / r).clampLength(0, 0.76)
@@ -109,6 +63,7 @@ export class Kitchen {
     this.target.set(Math.cos(a), Math.sin(a)).multiplyScalar(0.55)
   }
 
+  /** Returns the spoon's speed in bowl units a second. */
   moveSpoon(dt: number, thick: number) {
     if (this.liftTime >= 0) { this.vel.multiplyScalar(Math.exp(-dt * 6)); return 0 }
     // Thick goo drags on the spoon, so it trails the finger more.
@@ -132,8 +87,9 @@ export class Kitchen {
     this.goo.reset()
   }
 
-  /** Draws a frame. Returns true once the lift animation has played out. */
-  render(dt: number, time: number, g: Goo, pour: number, tooFast: boolean) {
+  /** Moves everything on by one frame. Returns true once the lift animation has played out. */
+  update(dt: number, time: number, g: Goo, pour: number, tooFast: boolean) {
+    const calm = this.kitchen.calm
     const thick = thickness(g)
     this.level += (levelFor(g.water) - this.level) * Math.min(1, dt * 5)
     const R = bowlRadiusAt(this.level)
@@ -160,7 +116,7 @@ export class Kitchen {
       const w = 0.025 + this.pourShown * 0.05
       const top = this.kettle.position
       this.stream.shape((t, o) => {
-        const wob = this.calm ? 0 : Math.sin(time * 24 + t * 9) * 0.008 * t
+        const wob = calm ? 0 : Math.sin(time * 24 + t * 9) * 0.008 * t
         o.set(top.x + 0.1 * Math.sqrt(t) + wob, top.y + (this.level - top.y) * t, top.z)
         return w * (1 - t * 0.35) * (1 + 0.15 * Math.sin(t * 22 - time * 30))
       })
@@ -179,9 +135,6 @@ export class Kitchen {
       s.scale.setScalar(0.5 + p * 1.2)
       s.material.opacity = Math.sin(p * Math.PI) * 0.2 * THREE.MathUtils.smoothstep(g.temp, 40, 75)
     })
-
-    this.renderer.render(this.scene, this.camera)
-    this.watchSpeed(dt)
     return this.liftTime > LIFT_SECONDS
   }
 
@@ -197,7 +150,7 @@ export class Kitchen {
       if (waist <= 0.004) { s.mesh.visible = false; return }
       const a = i * 2.1
       const fx = main ? 0 : Math.cos(a) * 0.5 * up, fz = main ? 0 : Math.sin(a) * 0.3 * up
-      const sway = this.calm ? 0 : Math.sin(this.liftTime * 5 + i) * 0.05 * up
+      const sway = this.kitchen.calm ? 0 : Math.sin(this.liftTime * 5 + i) * 0.05 * up
       s.shape((t, o) => {
         o.set(x + fx * t * t + sway * Math.sin(t * Math.PI), tipY + (this.level - 0.03 - tipY) * t, z + fz * t * t)
         const flare = Math.pow(Math.abs(t * 2 - 1), 5)
@@ -212,16 +165,5 @@ export class Kitchen {
     d.mesh.visible = true
     d.mesh.position.set(x, this.level + 0.1, z)
     d.v.set(this.vel.x * 0.35 + (Math.random() - 0.5) * 2, 2.6 + Math.random() * 1.6, this.vel.y * 0.35 + (Math.random() - 0.5) * 2)
-  }
-
-  /** Drop the resolution when a phone cannot keep up. */
-  private watchSpeed(dt: number) {
-    this.slow = Math.max(0, this.slow + (dt > 1 / 38 ? 1 : -1))
-    if (this.slow > 70 && this.pixelRatio > 1) {
-      this.pixelRatio = Math.max(1, this.pixelRatio - 0.35)
-      this.renderer.setPixelRatio(this.pixelRatio)
-      this.resize()
-      this.slow = 0
-    }
   }
 }

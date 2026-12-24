@@ -1,11 +1,25 @@
 import './style.css'
 import { registerSW } from 'virtual:pwa-register'
 import { Sound } from './audio.ts'
-import { Kitchen } from './scene.ts'
-import { HEAT_GOOD, KETTLE_CAPACITY, WATER_GOOD, hint, newGoo, score, step, thickness } from './sim.ts'
-import { en as text } from './strings.ts'
+import type { Dish, MakeDish } from './dish.ts'
+import { HOME, makeHome } from './home.ts'
+import { COOKING, Kitchen } from './kitchen.ts'
+import { lang, setLang, store, t, type DishId } from './text.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
+
+/** Dishes load only when opened. One without a loader shows as coming soon. */
+const DISHES: { id: DishId; load?: () => Promise<{ make: MakeDish }> }[] = [
+  { id: 'ambuyat', load: () => import('./dishes/ambuyat/index.ts') },
+  { id: 'wajid' },
+  { id: 'panggang' },
+]
+const best = {
+  get: (id: DishId) => Number(store.get(`${id}.best`)) || 0,
+  set: (id: DishId, stars: number) => { if (stars > best.get(id)) store.set(`${id}.best`, String(stars)) },
+}
+const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
+const starLabel = (n: number) => t().ui.stars.replace('{n}', String(n))
 
 const HOUSES: [number, number, number, string, string][] = [
   [18, 150, 1, '#c9563c', '#7b3a2a'], [76, 156, 0.8, '#e8c274', '#5f7f78'], [128, 151, 0.95, '#3f8f8c', '#7b3a2a'],
@@ -17,112 +31,149 @@ $('houses').innerHTML = HOUSES.map(([x, y, s, wall, roof]) => `<g transform="tra
   <rect x="12" y="11" width="9" height="9" fill="#fff0c0"/><rect x="31" y="9" width="11" height="19" fill="#4a3322"/>
   <rect x="-4" y="27" width="64" height="4" fill="#4a3322"/></g>`).join('')
 
-const heatPct = (t: number) => ((Math.min(95, Math.max(28, t)) - 28) / 67) * 100
-const waterPct = (w: number) => (w / KETTLE_CAPACITY) * 100
-function gauge(id: string, good: readonly [number, number], pct: (v: number) => number) {
-  const zone = $(id).querySelector<HTMLElement>('.good')!, needle = $(id).querySelector<HTMLElement>('b')!
-  zone.style.left = `${pct(good[0])}%`
-  zone.style.width = `${pct(good[1]) - pct(good[0])}%`
-  return (v: number) => { needle.style.left = `${pct(v)}%` }
-}
-
-const best = {
-  get() { try { return Number(localStorage.getItem('ambuyat.best')) || 0 } catch { return 0 } },
-  set(v: number) { try { localStorage.setItem('ambuyat.best', String(v)) } catch { /* private mode: play on without saving */ } },
-}
-
 function start() {
-  const canvas = $<HTMLCanvasElement>('stage')
-  const kitchen = new Kitchen(canvas)
+  const stage = $<HTMLCanvasElement>('stage'), result = $<HTMLDialogElement>('result')
   const sound = new Sound()
-  const slider = $<HTMLInputElement>('pour'), lift = $<HTMLButtonElement>('lift'), result = $<HTMLDialogElement>('result')
-  const setHeat = gauge('heat', HEAT_GOOD, heatPct), setWater = gauge('water', WATER_GOOD, waterPct)
+  let dirty = true
+  const kitchen = new Kitchen(stage, () => { dirty = true })
 
-  let goo = newGoo()
-  let phase: 'cook' | 'lift' | 'done' = 'cook'
-  let started = false, speed = 0, keyTurn = 0, hintShown = '', hintAge = 0, buzz = 0
+  let dish: Dish | null = null, open: DishId | null = null
+  let table: ReturnType<typeof makeHome> | null = null
+  let visit = 0, hintShown = '', hintAge = 0
 
-  const pour = () => (phase === 'cook' && goo.water < KETTLE_CAPACITY ? Number(slider.value) / 100 : 0)
-  const showPour = () => {
-    const v = Number(slider.value)
-    const label = text.pourLevels[v === 0 ? 0 : v < 35 ? 1 : v < 80 ? 2 : 3]
-    slider.style.setProperty('--v', `${v}%`)
-    slider.setAttribute('aria-valuetext', label)
-    $('pourText').textContent = label
-  }
-  const begin = () => { started = true; sound.start() }
-
-  function reset() {
-    goo = newGoo(); phase = 'cook'; started = false; speed = 0
-    slider.value = '0'; slider.disabled = false
+  function relabel() {
+    const s = t()
+    document.documentElement.lang = lang
+    for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = s.ui[el.dataset.t as keyof typeof s.ui]
+    $('title').textContent = s.home.title
+    $('lang').textContent = lang === 'en' ? 'Bahasa Melayu' : 'English'
+    $('lang').lang = lang === 'en' ? 'ms' : 'en'
+    $('sound').textContent = `${s.ui.sound}: ${sound.on ? s.ui.on : s.ui.off}`
+    for (const { id, load } of DISHES) {
+      const card = $(`dish-${id}`), stars = best.get(id), note = card.querySelector<HTMLElement>('small')!
+      card.querySelector('b')!.textContent = s.dishes[id]
+      note.textContent = !load ? s.home.soon : stars ? starText(stars) : s.home.notYet
+      note.classList.toggle('stars', !!load && stars > 0)
+      if (load && stars) note.setAttribute('aria-label', `${s.home.best}: ${starLabel(stars)}`); else note.removeAttribute('aria-label')
+    }
+    if (open) stage.setAttribute('aria-label', s.ambuyat.stage)
+    dish?.relabel()
     hintShown = ''
-    showPour(); kitchen.reset()
   }
 
-  function finish() {
-    phase = 'done'
-    const s = score(goo), [title, comment] = text.verdicts[s.verdict]
-    if (s.total > best.get()) best.set(s.total)
-    $('stars').textContent = '★'.repeat(s.total) + '☆'.repeat(5 - s.total)
-    $('stars').setAttribute('aria-label', `${s.total} out of 5 stars`)
-    $('verdict').textContent = title
-    $('comment').textContent = comment
-    $('sTexture').textContent = `${s.texture}/5`
-    $('sSmooth').textContent = `${s.smooth}/5`
-    $('sBest').textContent = `${Math.max(best.get(), s.total)}/5`
+  function goHome() {
+    visit++
+    if (result.open) result.close()
+    dish?.dispose()
+    dish = null; open = null
+    table = makeHome()
+    kitchen.show(table.root, HOME)
+    document.body.dataset.view = 'home'
+    // The cards do the same job as tapping the food, so screen readers can skip the picture.
+    stage.tabIndex = -1; stage.setAttribute('aria-hidden', 'true')
+    relabel()
+  }
+
+  async function cook(id: DishId) {
+    const load = DISHES.find((d) => d.id === id)?.load
+    if (!load || open === id) return
+    const mine = ++visit
+    const card = $<HTMLButtonElement>(`dish-${id}`), note = card.querySelector('small')!
+    note.textContent = t().ui.loading
+    try {
+      const { make } = await load()
+      if (mine !== visit) return
+      dish?.dispose()
+      table = null; open = id
+      dish = make({ kitchen, sound, gauges: $('gauges'), controls: $('controls'), begin: () => sound.start() })
+      kitchen.show(dish.root, COOKING)
+      document.body.dataset.view = 'cook'
+      stage.tabIndex = 0; stage.removeAttribute('aria-hidden')
+      relabel()
+    } catch (e) {
+      console.error(e)
+      if (location.hash) history.replaceState(null, '', location.pathname)
+      note.textContent = t().ui.noDish
+    }
+  }
+
+  // The dish lives in the address, so the phone's Back button returns to the menu instead of closing the game.
+  const route = () => {
+    const id = DISHES.find((d) => d.load && `#${d.id}` === location.hash)?.id
+    if (id) void cook(id); else if (open || !table) goHome()
+  }
+  addEventListener('hashchange', route)
+  $('menu').addEventListener('click', () => { location.hash = '' })
+
+  $('dishes').innerHTML = DISHES.map(({ id, load }) => `<button id="dish-${id}" type="button"${load ? '' : ' disabled'}><b></b><small></small></button>`).join('')
+  for (const { id } of DISHES) $(`dish-${id}`).addEventListener('click', () => { location.hash = id })
+
+  let held = false
+  stage.addEventListener('pointerdown', (e) => {
+    if (dish) { held = true; try { stage.setPointerCapture(e.pointerId) } catch { /* pointer already lifted */ } dish.touch(e.clientX, e.clientY, true) }
+  })
+  stage.addEventListener('pointermove', (e) => { if (held && dish) dish.touch(e.clientX, e.clientY, false) })
+  for (const type of ['pointerup', 'pointercancel'] as const) stage.addEventListener(type, () => { held = false })
+  stage.addEventListener('click', (e) => {
+    const id = table && (kitchen.pick(e.clientX, e.clientY, table.dishes)?.userData.dish as DishId | undefined)
+    if (id && DISHES.find((d) => d.id === id)?.load) location.hash = id
+  })
+  stage.addEventListener('keydown', (e) => {
+    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (dir && dish) { e.preventDefault(); dish.key(dir) }
+  })
+  for (const type of ['keyup', 'blur'] as const) stage.addEventListener(type, () => dish?.key(0))
+
+  $('again').addEventListener('click', () => result.close())
+  $('toMenu').addEventListener('click', () => { location.hash = '' })
+  result.addEventListener('close', () => dish?.reset())
+  $('restart').addEventListener('click', () => { dish?.reset(); hintShown = '' })
+  $('sound').addEventListener('click', () => { sound.toggle(); relabel() })
+  $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
+
+  function showResult() {
+    const r = dish?.result()
+    if (!r || !open) return
+    best.set(open, r.stars)
+    $('stars').textContent = starText(r.stars)
+    $('stars').setAttribute('aria-label', starLabel(r.stars))
+    $('verdict').textContent = r.title
+    $('comment').textContent = `Nenek: "${r.nenek}"`
+    $('parts').replaceChildren(...[...r.parts, [t().ui.best, best.get(open)] as [string, number]].map(([label, n]) => {
+      const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
+      dt.textContent = label; dd.textContent = `${n}/5`
+      row.append(dt, dd)
+      return row
+    }))
     result.showModal()
   }
-
-  canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId); begin(); kitchen.aim(e.clientX, e.clientY)
-  })
-  canvas.addEventListener('pointermove', (e) => { if (canvas.hasPointerCapture(e.pointerId)) kitchen.aim(e.clientX, e.clientY) })
-  canvas.addEventListener('keydown', (e) => {
-    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (dir) { e.preventDefault(); begin(); keyTurn = dir }
-  })
-  canvas.addEventListener('keyup', () => { keyTurn = 0 })
-  canvas.addEventListener('blur', () => { keyTurn = 0 })
-  slider.addEventListener('input', () => { begin(); showPour() })
-  lift.addEventListener('click', () => { phase = 'lift'; slider.value = '0'; slider.disabled = true; showPour(); kitchen.lift(); sound.plop() })
-  $('again').addEventListener('click', () => result.close())
-  result.addEventListener('close', reset)
-  $('restart').addEventListener('click', reset)
-  $('sound').addEventListener('click', () => {
-    const on = sound.toggle()
-    $('sound').textContent = on ? text.soundOn : text.soundOff
-    $('sound').setAttribute('aria-pressed', String(on))
-  })
-  document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else sound.resume() })
 
   let last = performance.now()
   function frame(now: number) {
     requestAnimationFrame(frame)
-    // A long gap means the player switched apps, so the pot waits for them.
-    const real = (now - last) / 1000
+    const gap = (now - last) / 1000
+    // 120 Hz phones draw every other frame, which looks the same here and saves battery.
+    if (gap < 0.01) return
     last = now
-    if (real > 0.5) return
-    const dt = Math.min(real, 0.05), time = now / 1000
-    if (keyTurn) kitchen.turn(keyTurn * 7 * dt)
-    const thick = thickness(goo)
-    let v = 0
-    for (let i = 0; i < 4; i++) v += kitchen.moveSpoon(dt / 4, thick) / 4
-    // 3.2 bowl-units a second is about one comfortable turn.
-    speed += (v / 3.2 - speed) * Math.min(1, dt * 7)
-    if (phase === 'cook' && started) step(goo, dt, pour(), speed)
-
-    if (phase === 'cook' && thick > 0.5 && speed > 0.3 && (buzz += dt) > 0.28) { buzz = 0; navigator.vibrate?.(8) }
-    sound.update(pour(), phase === 'cook' ? speed : 0, thick, time)
-    const settled = kitchen.render(dt, time, goo, pour(), phase === 'cook' && speed > 2.2)
-    if (phase === 'lift' && settled) finish()
-
-    setHeat(goo.temp); setWater(goo.water)
-    lift.disabled = phase !== 'cook' || goo.water < 0.3
+    if (!dish) {
+      if (dirty) { dirty = false; kitchen.render() }
+      return
+    }
+    // A long gap means the player switched apps, so the pot waits for them.
+    if (gap > 0.5) return
+    const dt = Math.min(gap, 0.05)
+    dish.frame(dt, now / 1000)
+    // The result card covers a still scene, so there is nothing new to draw.
+    if (result.open) return
+    kitchen.render()
+    kitchen.watchSpeed(dt)
+    showResult()
     hintAge += dt
-    const line = text.hints[hint(goo, pour(), speed)]
-    if (phase === 'cook' && line !== hintShown && (hintAge > 0.9 || !hintShown)) { $('hint').textContent = hintShown = line; hintAge = 0 }
+    const line = dish.hint()
+    if (!result.open && line !== hintShown && (hintAge > 0.9 || !hintShown)) { $('hint').textContent = hintShown = line; hintAge = 0 }
   }
-  showPour()
+  route()
   requestAnimationFrame(frame)
 }
 
@@ -130,13 +181,15 @@ type InstallEvent = Event & { prompt(): Promise<void> }
 let installer: InstallEvent | undefined
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e as InstallEvent; $('install').hidden = false })
 $('install').addEventListener('click', () => { void installer?.prompt(); $('install').hidden = true })
-if (/iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !import.meta.env.VITE_EMBED) $('iosTip').hidden = false
+// iPads report themselves as Macs, but Macs have no touch screen.
+const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+if (ios && !matchMedia('(display-mode: standalone)').matches && !import.meta.env.VITE_EMBED) $('iosTip').hidden = false
 
 const update = registerSW({ onNeedRefresh() { $('update').hidden = false } })
 $('update').addEventListener('click', () => void update(true))
 
 try { start() } catch (e) {
   console.error(e)
-  $('fail').textContent = text.noWebgl
+  $('fail').textContent = t().ui.noWebgl
   $('fail').hidden = false
 }

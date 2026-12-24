@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>%NAME%</title>
-<meta name="claude:search" content="A small 3D cooking game about ambuyat, Brunei's sago starch dish. Pour hot water from a kettle and stir in circles until the cloudy starch turns clear and stretchy, then lift the spoon for a star rating. Prototype of a cozy mobile cooking simulator.">
+<meta name="claude:search" content="A 3D mobile cooking game set in a Bruneian kitchen, in English and Malay. Pick a dish from nenek's table, then make ambuyat by pouring hot water and stirring in circles until it turns clear and stretchy. Wajid Temburong and pulut panggang are shown as coming soon. Cozy cooking simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d4a50">
 <meta name="apple-mobile-web-app-title" content="%SHORT_NAME%">
@@ -25,26 +25,30 @@
 </svg>
 
 <main>
-  <h1 class="sr">%NAME%</h1>
-  <canvas id="stage" tabindex="0" role="img" aria-label="Bowl of sago starch. Drag in circles to stir, or hold the left or right arrow key."></canvas>
+  <canvas id="stage"></canvas>
 
-  <header>
+  <section class="home" aria-labelledby="title">
     <div class="top">
-      <button id="restart" type="button">Start over</button>
-      <button id="install" type="button" hidden>Install</button>
-      <button id="sound" type="button" aria-pressed="true">Sound on</button>
+      <button id="lang" type="button"></button>
+      <button id="install" type="button" data-t="install" hidden></button>
+    </div>
+    <h1 id="title"></h1>
+    <div class="menu">
+      <button id="update" type="button" data-t="update" hidden></button>
+      <p id="iosTip" data-t="ios" hidden></p>
+      <div id="dishes"></div>
+    </div>
+  </section>
+
+  <section class="cook" aria-labelledby="hint">
+    <div class="top">
+      <button id="menu" type="button" data-t="menu"></button>
+      <button id="restart" type="button" data-t="restart"></button>
+      <button id="sound" type="button"></button>
     </div>
     <p id="hint" role="status"></p>
-    <div class="gauges">
-      <div class="gauge" id="heat"><span>Heat</span><div class="track"><i class="good"></i><b></b></div></div>
-      <div class="gauge" id="water"><span>Water</span><div class="track"><i class="good"></i><b></b></div></div>
-    </div>
-  </header>
-
-  <section class="controls" aria-label="Controls">
-    <label for="pour"><span>Pour hot water</span><output id="pourText" for="pour">Off</output></label>
-    <input id="pour" type="range" min="0" max="100" step="5" value="0">
-    <button id="lift" type="button" disabled>Lift the spoon</button>
+    <div id="gauges"></div>
+    <div id="controls"></div>
   </section>
 </main>
 
@@ -52,11 +56,9 @@
   <p id="stars" role="img"></p>
   <h2 id="verdict"></h2>
   <p id="comment"></p>
-  <dl><div><dt>Texture</dt><dd id="sTexture"></dd></div><div><dt>Smoothness</dt><dd id="sSmooth"></dd></div><div><dt>Your best</dt><dd id="sBest"></dd></div></dl>
-  <p id="iosTip" hidden>To install on iPhone: tap Share, then Add to Home Screen.</p>
-  <button id="again" type="button">Make another bowl</button>
+  <dl id="parts"></dl>
+  <div class="row"><button id="toMenu" type="button" data-t="menu"></button><button id="again" type="button" class="main" data-t="again"></button></div>
 </dialog>
-<button id="update" type="button" hidden>Update ready: reload</button>
 <p id="fail" role="alert" hidden></p>
 <script type="module" src="/src/main.ts"></script>
 </body>
