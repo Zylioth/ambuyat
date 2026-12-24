@@ -82,7 +82,7 @@ const en: Text = {
       lumpy: ['Lumpy', 'I found a lump. And its whole family.'],
       messy: ['Half on the table', 'Good ambuyat. Shame the table is eating it.'],
       good: ['Good bowl', 'Not bad. Next time, I sit and you cook.'],
-      perfect: ['Just right', 'Clear, smooth, stretchy. Who taught you? Me, of course.'],
+      perfect: ['Just right', 'There, I told you! Now that is a good ambuyat!'],
     },
   },
   wajid: {
