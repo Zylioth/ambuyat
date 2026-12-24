@@ -18,7 +18,9 @@ const oneFile: Plugin = {
     for (const [file, out] of Object.entries(bundle)) {
       if (out.type === 'chunk') {
         html = html.replace(/<script type="module"[^>]*src="[^"]*"[^>]*><\/script>\n?/, '')
-        html = html.replace('</body>', () => `<script type="module">${out.code.replaceAll('</script', '<\\/script')}</script>\n</body>`)
+        // Everything is already in this one script, so there is nothing to preload.
+        const code = out.code.replace(/__VITE_PRELOAD__\w*/g, '[]').replaceAll('</script', '<\\/script')
+        html = html.replace('</body>', () => `<script type="module">${code}</script>\n</body>`)
         delete bundle[file]
       } else if (file.endsWith('.css')) {
         html = html.replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${out.source}</style>`)

@@ -6,6 +6,8 @@ export type DishId = 'ambuyat' | 'wajid' | 'panggang'
 type Text = {
   home: { title: string; best: string; notYet: string; soon: string }
   dishes: Record<DishId, string>
+  /** What nenek shouts at a 1-star dish. */
+  scold: Record<DishId, string[]>
   ui: Record<'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'best' | 'update' | 'ios' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
   ambuyat: {
     heat: string; water: string; pour: string; lift: string; texture: string; smooth: string; stage: string
@@ -26,6 +28,11 @@ type Recipe = { question: string; steps: [string, string, string]; stages: [stri
 const en: Text = {
   home: { title: 'What are we cooking today?', best: 'Best', notYet: 'Not cooked yet', soon: 'Coming soon' },
   dishes: { ambuyat: 'Ambuyat', wajid: 'Wajid Temburong', panggang: 'Pulut panggang' },
+  scold: {
+    ambuyat: ['Palui! Is this ambuyat or glue?', 'Bida banar! Even the cat will not eat it.', 'Babal! I told you to stir!', 'Palis-palis! Do not feed this to guests.'],
+    wajid: ['Bida banar! Even the cat will not eat it.', 'Lului eh! Charcoal tastes better.', 'Babal! I told you to stir!', 'Palis-palis! Do not feed this to guests.'],
+    panggang: ['Bida banar! Even the cat will not eat it.', 'Lului eh! Charcoal tastes better.', 'Palis-palis! Do not feed this to guests.'],
+  },
   ui: {
     menu: 'Menu', restart: 'Start over', install: 'Install', sound: 'Sound', language: 'Language', on: 'on', off: 'off',
     again: 'Make another', best: 'Your best', update: 'New version. Refresh',
@@ -99,6 +106,11 @@ const en: Text = {
 const ms: Text = {
   home: { title: 'Hari ini masak apa?', best: 'Terbaik', notYet: 'Belum dimasak', soon: 'Akan datang' },
   dishes: { ambuyat: 'Ambuyat', wajid: 'Wajid Temburong', panggang: 'Pulut panggang' },
+  scold: {
+    ambuyat: ['Palui! Ambuyat kah ani, atau gam?', 'Bida banar! Kucing pun inda mau makan.', 'Babal! Sudah ku bagi tau, kacau!', 'Palis-palis! Jangan bagi tetamu makan ani.'],
+    wajid: ['Bida banar! Kucing pun inda mau makan.', 'Lului eh! Arang pun lagi sedap.', 'Babal! Sudah ku bagi tau, kacau!', 'Palis-palis! Jangan bagi tetamu makan ani.'],
+    panggang: ['Bida banar! Kucing pun inda mau makan.', 'Lului eh! Arang pun lagi sedap.', 'Palis-palis! Jangan bagi tetamu makan ani.'],
+  },
   ui: {
     menu: 'Menu', restart: 'Mula semula', install: 'Install', sound: 'Bunyi', language: 'Bahasa', on: 'on', off: 'off',
     again: 'Masak lagi', best: 'Terbaik', update: 'Ada versi baru. Refresh',

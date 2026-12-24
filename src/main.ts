@@ -126,6 +126,12 @@ function start() {
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
 
+  let lastScold = ''
+  function scold(id: DishId) {
+    const lines = t().scold[id].filter((line) => line !== lastScold)
+    return lastScold = lines[Math.floor(Math.random() * lines.length)]
+  }
+
   function showResult() {
     const r = dish?.result()
     if (!r || !open) return
@@ -133,7 +139,7 @@ function start() {
     $('stars').textContent = starText(r.stars)
     $('stars').setAttribute('aria-label', starLabel(r.stars))
     $('verdict').textContent = r.title
-    $('comment').textContent = r.nenek
+    $('comment').textContent = r.stars === 1 ? scold(open) : r.nenek
     $('parts').replaceChildren(...[...r.parts, [t().ui.best, best.get(open)] as [string, number]].map(([label, n]) => {
       const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
       dt.textContent = label; dd.textContent = `${n}/5`
