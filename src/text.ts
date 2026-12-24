@@ -107,9 +107,10 @@ const en: Text = {
   },
 }
 
-// Brunei Malay: standard Malay as used in Brunei, kept short. Common English app words stay in English.
+// Nenek (hints and comments) speaks Brunei Malay as at home. Buttons, titles and settings use standard Malay as in Brunei, and
+// common English app words stay in English. Ambuyat's 'runny' and 'perfect' comments must match their recordings.
 const ms: Text = {
-  home: { title: 'Hari ini masak apa?', best: 'Terbaik', notYet: 'Belum dimasak', soon: 'Akan datang' },
+  home: { title: 'Masak apa kitani hari ani?', best: 'Terbaik', notYet: 'Belum dimasak', soon: 'Akan datang' },
   dishes: { ambuyat: 'Ambuyat', wajid: 'Wajid Temburong', panggang: 'Pulut panggang' },
   scold: {
     palui: 'Palui! Ambuyat kah ani, atau gam?',
@@ -133,20 +134,20 @@ const ms: Text = {
     stage: 'Mangkuk ambulung. Pusingkan jari untuk mengacau, atau tekan anak panah kiri atau kanan.',
     hints: {
       start: 'Tuang air panas, kemudian kacau.',
-      stir: 'Kacau terus, nanti berketul.',
-      pour: 'Belum cukup panas. Tuang lagi.',
-      cold: 'Sudah sejuk. Tambah air panas.',
-      enough: 'Air sudah cukup. Berhenti tuang.',
-      fast: 'Perlahan sikit, nanti tumpah!',
+      stir: 'Kacau tarus, karang berketul.',
+      pour: 'Alum cukup panas. Tuang lagi.',
+      cold: 'Sudah sajuk. Tambah air panas.',
+      enough: 'Cukup sudah air. Jangan tuang lagi.',
+      fast: 'Palan-palan, karang tumpah!',
       keep: 'Kacau lagi sampai jernih.',
       ready: 'Sudah jernih dan pekat. Angkat sudu!',
     },
     verdicts: {
-      raw: ['Belum masak', 'Ini masih air ambulung. Air mesti panas.'],
+      raw: ['Belum masak', 'Ani masih air ambulung. Air mesti panas.'],
       runny: ['Terlalu cair', 'Ini untuk dimakan, atau diminum?'],
-      stiff: ['Terlalu keras', 'Boleh tampal atap dengan ini. Tambah air.'],
-      lumpy: ['Berketul', 'Jumpa satu ketul. Keluarganya pun ada.'],
-      messy: ['Banyak yang tumpah', 'Sedap, tapi meja yang makan dulu.'],
+      stiff: ['Terlalu keras', 'Ani boleh tampal atap. Tambah air.'],
+      lumpy: ['Berketul', 'Jumpa sebuting ketul. Keluarganya pun ada.'],
+      messy: ['Banyak yang tumpah', 'Nyaman, tapi meja yang makan dulu.'],
       good: ['Boleh tahan', 'Boleh tahan. Lain kali, nenek duduk saja.'],
       perfect: ['Memang menjadi!', 'Jernih, licin, pekat. Siapa yang ajar? Nenek juga.'],
     },
@@ -157,16 +158,16 @@ const ms: Text = {
     stages: ['Kuali santan dan gula. Pusingkan jari, atau tekan anak panah kiri atau kanan.', 'Kuali beras. Pusingkan jari, atau tekan anak panah kiri atau kanan.', 'Daun nyirik. Tekan lama untuk menambah pulut dan leret untuk melipat, atau gunakan Enter.'],
     heat: 'Panas', colour: 'Warna', flame: 'Api', addRice: 'Masukkan pulut', coated: 'Sebati', wrap: 'Mula bungkus', rice: 'Pulut',
     hints: {
-      flame: 'Buka api, kemudian kacau.', tooHot: 'Terlalu panas! Kecilkan api.', tooCool: 'Besarkan api sikit.',
-      dark: 'Makin hitam. Masukkan pulut!', brown: 'Warna sudah cantik. Masukkan pulut.', stir: 'Kacau terus, nanti hangus.', cook: 'Kacau sampai perang.',
-      fold: 'Gaul sampai tiada yang putih.', stiff: 'Sudah makin keras. Gaul lagi!', coated: 'Sudah sebati. Boleh bungkus.',
-      rice: 'Wajid {n}/3: tekan lama untuk isi.', riceFull: 'Terlalu banyak! Lepaskan.', foldLeaf: 'Ikut titik untuk melipat.', pin: 'Cucuk lidi sampai ke hujung.',
+      flame: 'Buka api, kemudian kacau.', tooHot: 'Panas banar tu! Damitkan api.', tooCool: 'Basarkan api sikit.',
+      dark: 'Makin hitam. Masukkan pulut!', brown: 'Warna sudah cantik. Masukkan pulut.', stir: 'Kacau tarus, karang hangus.', cook: 'Kacau sampai coklat.',
+      fold: 'Gaul sampai inda ada yang putih.', stiff: 'Makin karas. Gaul lagi!', coated: 'Sudah sebati. Boleh bungkus.',
+      rice: 'Wajid {n}/3: tekan lama untuk isi.', riceFull: 'Banyak banar tu! Lepaskan.', foldLeaf: 'Ikut titik untuk melipat.', pin: 'Semat dengan lidi.',
     },
     verdicts: {
-      burnt: ['Karamel hangus', 'Dari jeti pun nenek dapat bau.'], pale: ['Terlalu pucat', 'Wajid ini macam kurang sihat. Masak lama sikit.'],
-      patchy: ['Belum sebati', 'Separuh wajid, separuh nasi. Moden betul.'], burst: ['Terlalu penuh', 'Kasihan daunnya, sudah tidak muat.'],
-      loose: ['Bungkusan longgar', 'Angkat perlahan. Perlahan lagi.'], good: ['Sedap', 'Sedap. Simpan sikit sebelum pakcik datang.'],
-      perfect: ['Macam dari Temburong!', 'Manis, berkilat, kemas. Ini boleh dijual.'],
+      burnt: ['Karamel hangus', 'Dari jeti pun nenek dapat bau.'], pale: ['Terlalu pucat', 'Pucat jua wajid ah, batah sikit masak.'],
+      patchy: ['Belum sebati', 'Separuh wajid, separuh nasi. Moden banar.'], burst: ['Terlalu penuh', 'Kasihan daunnya, inda muat lagi.'],
+      loose: ['Bungkusan longgar', 'Angkat palan-palan. Palan lagi.'], good: ['Nyaman!', 'Simpan sikit sebelum pakcik datang.'],
+      perfect: ['Macam dari Temburong!', 'Manis, berkilat, kemas. Ani boleh dijual.'],
     },
   },
   panggang: {
@@ -176,14 +177,14 @@ const ms: Text = {
     soft: 'Lembut', scorch: 'Hangus', leafDone: 'Daun sudah siap', filling: 'Inti', coals: 'Bara', char: 'Garing', fan: 'Kipas bara', serveAll: 'Angkat semua',
     hints: {
       leaf: 'Layur seluruh daun di atas api.', leafHot: 'Awas, daun hangus!', leafReady: 'Daun sudah lembut dan berkilat.',
-      fill: 'Tekan lama untuk menambah inti.', fillFull: 'Terlalu banyak! Lepaskan.', roll: 'Leret ke atas untuk menggulung.', pin: 'Tekan dua-dua hujung.',
+      fill: 'Tekan lama untuk menambah inti.', fillFull: 'Banyak banar tu! Lepaskan.', roll: 'Leret ke atas untuk menggulung.', pin: 'Tekan dua-dua hujung.',
       grill: 'Tunggu sampai garing.', turn: 'Tekan untuk membalikkan.', serve: 'Tarik yang siap ke pinggan.', burning: 'Ada yang hangus! Angkat.', fan: 'Bara makin padam. Kipas!',
     },
     verdicts: {
       torn: ['Daun koyak', 'Jangan terburu-buru. Daun pun tahu.'], scorched: ['Daun hangus', 'Suruh layur, bukan bakar.'],
-      leaky: ['Inti keluar', 'Intinya sudah di luar. Menarik.'], loose: ['Gulungan longgar', 'Dia terbuka sendiri mau bagi salam.'],
-      burnt: ['Hangus', 'Arangnya cantik. Mana pulut panggangnya?'], raw: ['Kurang garing', 'Pulut sudah. Panggang belum.'],
-      good: ['Sedap', 'Boleh tahan. Jiran sudah tunggu di pintu.'], perfect: ['Garing dan sedap!', 'Luar garing, dalam lembut. Nenek mau lima.'],
+      leaky: ['Inti keluar', 'Intinya sudah di luar. Menarik.'], loose: ['Gulungan longgar', 'Ia terbuka sendiri mau bagi salam.'],
+      burnt: ['Hangus', 'Arangnya cantik. Mana pulut panggangnya?'], raw: ['Kurang garing', 'Pulut sudah. Panggang alum.'],
+      good: ['Nyaman!', 'Boleh tahan. Jiran sudah tunggu di pintu.'], perfect: ['Garing dan sedap!', 'Nyaman banar! Nenek mau lima buting. Sandi atu ia, nyaman hantap!'],
     },
   },
 }
