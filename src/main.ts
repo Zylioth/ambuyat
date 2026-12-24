@@ -180,8 +180,8 @@ function start() {
     const input = el.querySelector('input')!
     const show = () => { input.style.setProperty('--v', `${input.value}%`); el.querySelector('output')!.textContent = `${input.value}%` }
     input.addEventListener('input', () => { show(); sound.setVolume(c, Number(input.value)) })
-    // The river is always playing. The other two need a sample to judge by.
-    if (c !== 'river') input.addEventListener('change', () => { if (c === 'voice') void sound.say('runny'); else sound.play('fan') })
+    // The music and river are always playing. The other two need a sample to judge by.
+    if (c === 'cooking' || c === 'voice') input.addEventListener('change', () => { if (c === 'voice') void sound.say('runny'); else sound.play('fan') })
     show()
     $('volumes').append(el)
   }

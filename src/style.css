@@ -163,7 +163,7 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
   #share{width:min(560px,calc(100vw - 32px))}#share[open]{grid-template-columns:auto 1fr;align-content:center}#poster{grid-column:1;grid-row:1/5;max-height:calc(100dvh - 64px)}#share>:not(#poster){grid-column:2}#share .row{flex-direction:column}
   #stars{font-size:34px;margin-top:8px}dl{margin:6px 0 10px}
   #board{width:min(640px,calc(100vw - 32px))}#board[open]{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-content:start}#board>*{grid-column:1}#boardList{grid-column:2;grid-row:1/8;max-height:calc(100dvh - 70px)}#board .main{min-height:46px}
-  #settings{width:min(640px,calc(100vw - 32px));gap:10px}#volumes{grid-template-columns:repeat(3,1fr);gap:16px}#volumes .slider{grid-template-columns:1fr}#volumes label{display:flex}
+  #settings{width:min(640px,calc(100vw - 32px));gap:10px}#volumes{grid-template-columns:repeat(4,1fr);gap:16px}#volumes .slider{grid-template-columns:1fr}#volumes label{display:flex}
 }
 @media(prefers-reduced-motion:no-preference){
   button{transition:transform .1s var(--out),box-shadow .1s var(--out)}

@@ -45,6 +45,7 @@ npm run dev
 - `src/text.ts` has all the wording, in English and Malay
 - `src/models.ts` builds the 3D models in code
 - `src/audio.ts` plays the sounds and nenek's voice
+- `src/music.ts` holds the notes of the 8-bit "Dang Mengalai", a traditional Brunei song, and turns them into sound
 - `src/config.ts` has the game's name and web address
 
 ## Made with

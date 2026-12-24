@@ -1,5 +1,6 @@
 import ambienceUrl from './assets/ambience.mp3'
 import { bytes } from './look.ts'
+import { renderMusic } from './music.ts'
 import { store } from './text.ts'
 import caramelUrl from './assets/cooking/caramel.mp3'
 import fanUrl from './assets/cooking/fan.mp3'
@@ -12,14 +13,14 @@ async function load(ctx: AudioContext, url: string) {
   return ctx.decodeAudioData(await bytes(url))
 }
 
-export type Channel = 'river' | 'cooking' | 'voice'
-export const CHANNELS: Channel[] = ['river', 'cooking', 'voice']
+export type Channel = 'music' | 'river' | 'cooking' | 'voice'
+export const CHANNELS: Channel[] = ['music', 'river', 'cooking', 'voice']
 
 /** The river, the fire, the caramel, the fan and nenek's voice are recordings. Everything else is made from filtered noise. */
 export class Sound {
   on = true
   /** What the player set in Settings, 0..100. The river starts low because it never stops, and nenek so she does not startle a new player. */
-  readonly volume: Record<Channel, number> = { river: 40, cooking: 100, voice: 60 }
+  readonly volume: Record<Channel, number> = { music: 50, river: 40, cooking: 100, voice: 60 }
   private bus?: Record<Channel, GainNode>
   private ctx?: AudioContext
   private pourGain?: GainNode
@@ -30,6 +31,8 @@ export class Sound {
   private fan?: AudioBuffer
   private noise?: AudioBuffer
   private voice?: AudioBufferSourceNode
+  /** Turns the music down while nenek speaks. */
+  private musicDip?: GainNode
   private saying = 0
 
   constructor() {
@@ -61,7 +64,7 @@ export class Sound {
     try {
       const ctx = new AudioContext()
       const channel = (c: Channel) => { const g = new GainNode(ctx, { gain: this.gainOf(c) }); g.connect(ctx.destination); return g }
-      const bus = this.bus = { river: channel('river'), cooking: channel('cooking'), voice: channel('voice') }
+      const bus = this.bus = { music: channel('music'), river: channel('river'), cooking: channel('cooking'), voice: channel('voice') }
       const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
       const data = buffer.getChannelData(0)
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
@@ -84,8 +87,22 @@ export class Sound {
       this.ctx = ctx
       // Water and evening insects by Kampong Ayer, quietly under everything.
       this.loop(ctx, ambienceUrl, bus.river).gain.linearRampToValueAtTime(3, ctx.currentTime + 3)
+      this.musicDip = new GainNode(ctx)
+      this.musicDip.connect(bus.music)
+      void this.playMusic(ctx, this.musicDip)
       if (!this.on) void ctx.suspend()
     } catch { this.on = false }
+  }
+
+  private async playMusic(ctx: AudioContext, out: GainNode) {
+    try {
+      const rate = 32000, tune = await renderMusic(rate)
+      const buffer = ctx.createBuffer(1, tune.length, rate)
+      buffer.copyToChannel(tune, 0)
+      const src = new AudioBufferSourceNode(ctx, { buffer, loop: true })
+      src.connect(out)
+      src.start()
+    } catch (e) { console.warn('No music', e) }
   }
 
   update(pour: number, speed: number, thick: number, time: number) {
@@ -118,12 +135,15 @@ export class Sound {
     try {
       const buffer = await load(ctx, url)
       if (mine !== this.saying) return
-      this.voice = new AudioBufferSourceNode(ctx, { buffer })
-      this.voice.connect(this.bus!.voice)
-      this.voice.start()
+      const line = this.voice = new AudioBufferSourceNode(ctx, { buffer })
+      line.connect(this.bus!.voice)
+      line.onended = () => { if (this.voice === line) this.dip(1, 0.4) }
+      this.dip(0.25, 0.08)
+      line.start()
     } catch (e) { console.warn('No voice', e) }
   }
-  hush() { this.saying++; this.voice?.stop(); this.voice = undefined }
+  hush() { this.saying++; if (this.voice) { this.voice.stop(); this.dip(1, 0.4) } this.voice = undefined }
+  private dip(level: number, seconds: number) { if (this.ctx) this.musicDip?.gain.setTargetAtTime(level, this.ctx.currentTime, seconds) }
 
   /** Food over a fire, 0..1. */
   sizzle(level: number) {
