@@ -1,0 +1,47 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { newGoo, step, score, hint, thickness, KETTLE_CAPACITY } from '../src/sim.ts'
+
+type Play = (t: number, water: number) => { pour: number; speed: number }
+function play(seconds: number, how: Play) {
+  const g = newGoo()
+  for (let t = 0; t < seconds; t += 1 / 60) {
+    const { pour, speed } = how(t, g.water)
+    step(g, 1 / 60, pour, speed)
+  }
+  return g
+}
+
+test('good pour with steady stirring earns 5 stars within 45 seconds', () => {
+  const g = play(45, (_, w) => ({ pour: w < 1.95 ? 0.7 : 0, speed: 1 }))
+  assert.equal(score(g).total, 5, JSON.stringify(g))
+  assert.equal(score(g).verdict, 'perfect')
+})
+
+test('pouring without stirring makes it lumpy', () => {
+  const g = play(45, (_, w) => ({ pour: w < 1.95 ? 0.7 : 0, speed: 0 }))
+  assert.ok(score(g).smooth <= 2, JSON.stringify(g))
+})
+
+test('a trickle never gets hot enough', () => {
+  const g = play(45, () => ({ pour: 0.1, speed: 1 }))
+  assert.equal(score(g).verdict, 'raw', JSON.stringify(g))
+  assert.ok(score(g).total <= 2)
+})
+
+test('emptying the kettle makes it runny', () => {
+  const g = play(45, () => ({ pour: 1, speed: 1 }))
+  assert.equal(score(g).verdict, 'runny', JSON.stringify(g))
+  assert.ok(g.water <= KETTLE_CAPACITY)
+  assert.ok(thickness(g) < 0.7)
+})
+
+test('frantic stirring spills', () => {
+  const g = play(45, (_, w) => ({ pour: w < 1.95 ? 0.7 : 0, speed: 3.6 }))
+  assert.equal(score(g).verdict, 'messy', JSON.stringify(g))
+})
+
+test('stopping at once is raw, and the first hint is to start', () => {
+  assert.equal(score(newGoo()).total, 1)
+  assert.equal(hint(newGoo(), 0, 0), 'start')
+})
