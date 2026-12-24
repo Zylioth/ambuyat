@@ -91,6 +91,8 @@ h2{margin:0;font-size:28px;line-height:1.05;font-weight:800}
 #comment{min-height:56px;justify-content:center;font-size:19px}#comment::before{left:62px;top:-6px}
 #stars{margin:14px 0 2px;font-size:46px;line-height:1;letter-spacing:3px;color:var(--chilli)}
 #stars span{display:inline-block}
+/* Blender's picture, for five stars. */
+#reward img{display:block;width:100%;height:min(150px,18vh);margin-top:12px;object-fit:cover;border-radius:16px}
 dl{margin:12px 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}dt{font-size:14px;line-height:1.2}dl div+div{border-left:2px solid #ead7b2}dl div:last-child:nth-child(4){display:none}dd{margin:0;font-weight:800;font-size:20px;line-height:1.2}
 #result .row button:first-child{flex:0 0 auto;background:#f1dfb8}
 #settings{display:none;gap:14px}#settings[open]{display:grid}
@@ -126,6 +128,7 @@ dl{margin:12px 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
   .view,body:not([data-view=cook]) .view{top:-36vw;height:75vw}
   dialog{margin:auto;padding:16px}h2{font-size:24px}
   #result>img{left:auto;right:calc(100% + 6px);bottom:0;height:170px}#comment::before{left:-5px;top:20px}
+  #reward{display:none}
   #stars{font-size:34px;margin-top:8px}dl{margin:6px 0 10px}
   #settings{width:min(640px,calc(100vw - 32px));gap:10px}#volumes{grid-template-columns:repeat(3,1fr);gap:16px}#volumes .slider{grid-template-columns:1fr}#volumes label{display:flex}
 }

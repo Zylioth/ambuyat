@@ -1,4 +1,5 @@
 import ambienceUrl from './assets/ambience.mp3'
+import { bytes } from './look.ts'
 import { store } from './text.ts'
 import caramelUrl from './assets/cooking/caramel.mp3'
 import fanUrl from './assets/cooking/fan.mp3'
@@ -8,9 +9,7 @@ import grillUrl from './assets/cooking/grill.mp3'
 const VOICE = import.meta.glob<string>('./assets/voice/*.mp3', { eager: true, query: '?url', import: 'default' })
 
 async function load(ctx: AudioContext, url: string) {
-  return ctx.decodeAudioData(url.startsWith('data:')
-    ? Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0)).buffer
-    : await (await fetch(url)).arrayBuffer())
+  return ctx.decodeAudioData(await bytes(url))
 }
 
 export type Channel = 'river' | 'cooking' | 'voice'

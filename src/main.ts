@@ -4,13 +4,14 @@ import { CHANNELS, Sound } from './audio.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
+import { loadLook } from './look.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
 /** Dishes load only when opened. One without a loader shows as coming soon. */
 const DISHES: { id: DishId; load?: () => Promise<{ make: MakeDish }> }[] = [
-  { id: 'ambuyat', load: () => import('./dishes/ambuyat/index.ts') },
+  { id: 'ambuyat', load: () => Promise.all([import('./dishes/ambuyat/index.ts'), loadLook()]).then(([dish]) => dish) },
   { id: 'wajid', load: () => import('./dishes/wajid/index.ts') },
   { id: 'panggang', load: () => import('./dishes/panggang/index.ts') },
 ]
@@ -198,6 +199,7 @@ function start() {
       return el
     }))
     result.classList.toggle('angry', r.stars === 1)
+    $('reward').hidden = !(open === 'ambuyat' && r.stars === 5)
     $('stars').setAttribute('aria-label', starLabel(r.stars))
     $('verdict').textContent = r.title
     const shout = r.stars === 1 ? scold(open) : undefined
@@ -240,6 +242,8 @@ function start() {
     if (!result.open && line !== hintShown && (hintAge > 0.9 || !hintShown)) { $('hint').textContent = hintShown = line; hintAge = 0; stage.setAttribute('aria-label', dish.label()) }
   }
   route()
+  // The table shows a plain ambuyat until Blender's arrives, and keeps it if it never does.
+  loadLook().then(() => { if (table) { table = makeHome(); kitchen.show(table.root, HOME) } }, () => {})
   requestAnimationFrame(frame)
 }
 

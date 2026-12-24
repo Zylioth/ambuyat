@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { gelMaterial, type Look } from './look.ts'
 
 // Placeholder shapes. Each function can be swapped for a Blender GLB later.
 export const BOWL_R = 1.5
@@ -25,12 +26,13 @@ function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D)
   return t
 }
 
-export function makeBowl() {
+/** Pass Blender's wood picture for the painted bowl. */
+export function makeBowl(wood?: THREE.Texture) {
   const pts: THREE.Vector2[] = []
   for (let i = 0; i <= 24; i++) { const y = (i / 24) * BOWL_H; pts.push(new THREE.Vector2(bowlRadiusAt(y), y + 0.03)) }
   pts.push(new THREE.Vector2(BOWL_R + 0.07, BOWL_H + 0.06), new THREE.Vector2(BOWL_R + 0.13, BOWL_H + 0.01))
   for (let i = 20; i >= 0; i--) { const y = (i / 24) * BOWL_H; pts.push(new THREE.Vector2(bowlRadiusAt(y) * 1.03 + 0.09, y)) }
-  const grain = canvasTexture(512, 128, (c) => {
+  const grain = wood ?? canvasTexture(512, 128, (c) => {
     c.fillStyle = '#7a4524'; c.fillRect(0, 0, 512, 128)
     for (let i = 0; i < 70; i++) {
       c.strokeStyle = `rgba(${i % 2 ? '45,20,8' : '176,110,62'},${0.08 + Math.random() * 0.16})`
@@ -136,6 +138,46 @@ const ring = (points: number[][], material: THREE.Material) =>
 
 export function makePlate(color: string) {
   return ring([[0, 0.03], [0.6, 0.04], [0.82, 0.13], [0.86, 0.13], [0.64, 0], [0, 0]], std(color, 0.3, { side: THREE.DoubleSide }))
+}
+
+/** A piece made in Blender, wearing its painted picture. */
+const painted = (look: Look, part: 'cacah' | 'chilli' | 'candas', roughness = 0.4) =>
+  shadowed(new THREE.Mesh(look.shapes[part], std('#d6d2cc', roughness, { map: look.props })))
+
+/** Bamboo candas with its tip at the origin, pointing up. The wound mouthful shows once there is some. */
+export function makeCandas(look: Look) {
+  const root = new THREE.Group()
+  const twirl = shadowed(new THREE.Mesh(look.shapes.twirl, gelMaterial()))
+  root.add(painted(look, 'candas', 0.55), twirl)
+  return { root, twirl }
+}
+
+/** Blender's cacah, chillies and woven mat. */
+export function makePaintedSides(look: Look) {
+  const g = new THREE.Group()
+  const cacah = painted(look, 'cacah', 0.4), chilli = painted(look, 'chilli', 0.3)
+  chilli.position.set(-0.95, 0.06, 0.05)
+  g.add(cacah, chilli)
+  return g
+}
+export function makePaintedMat(look: Look) {
+  const mat = new THREE.Mesh(new THREE.CircleGeometry(2.05, 56), std('#dcd0ba', 0.85, { map: look.mat }))
+  mat.rotation.x = -Math.PI / 2; mat.position.y = 0.044
+  mat.receiveShadow = true
+  return mat
+}
+
+/** The same bowl with Blender's look: a calm pool and a mouthful wound on the candas. */
+export function makePaintedServing(look: Look) {
+  const g = new THREE.Group(), all = new THREE.Group()
+  const pool = shadowed(new THREE.Mesh(look.shapes.pool, gelMaterial()))
+  pool.scale.set(1.22, 1, 1.22); pool.position.y = 0.72
+  const { root: candas } = makeCandas(look)
+  candas.position.set(-0.25, 0.8, 0.2); candas.rotation.z = -0.75; candas.scale.setScalar(0.95)
+  all.add(makeBowl(look.bowl), pool, candas)
+  all.scale.setScalar(0.62)
+  g.add(all)
+  return g
 }
 
 /** A finished bowl of ambuyat with a candas resting on the rim. */

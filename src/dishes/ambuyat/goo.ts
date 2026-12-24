@@ -7,7 +7,7 @@ const COUNT = N * N
 /** Raw and finished colours, each a light and dark tone that swirl together. */
 export type Palette = { raw: [Rgb, Rgb]; done: [Rgb, Rgb]; deep?: Rgb; alpha: number }
 type Rgb = [number, number, number]
-const AMBUYAT: Palette = { raw: [[0.8, 0.75, 0.66], [0.9, 0.87, 0.8]], done: [[0.5, 0.37, 0.19], [0.66, 0.53, 0.32]], alpha: 0.56 }
+const AMBUYAT: Palette = { raw: [[0.8, 0.75, 0.66], [0.9, 0.87, 0.8]], done: [[0.58, 0.43, 0.2], [0.8, 0.66, 0.38]], alpha: 0.84 }
 
 /** The ambuyat surface: a disc that ripples as liquid and holds furrows as paste. */
 export class GooSurface {
@@ -216,10 +216,9 @@ function squareToDisc(a: number, b: number): [number, number] {
 /** A tube whose path and width change every frame: used for poured water and stretched goo. */
 export class Strand {
   readonly mesh: THREE.Mesh
-  private static SIDES = 8
   private pos: THREE.BufferAttribute
-  constructor(private points: number, material: THREE.Material) {
-    const S = Strand.SIDES
+  constructor(private points: number, material: THREE.Material, private sides = 8) {
+    const S = sides
     const geo = new THREE.BufferGeometry()
     this.pos = new THREE.BufferAttribute(new Float32Array(points * S * 3), 3).setUsage(THREE.DynamicDrawUsage)
     geo.setAttribute('position', this.pos)
@@ -235,7 +234,7 @@ export class Strand {
   }
   /** at(t) writes the centre into out and returns the radius there. */
   shape(at: (t: number, out: THREE.Vector3) => number) {
-    const S = Strand.SIDES, c = new THREE.Vector3()
+    const S = this.sides, c = new THREE.Vector3()
     for (let i = 0; i < this.points; i++) {
       const r = at(i / (this.points - 1), c)
       for (let j = 0; j < S; j++) {
