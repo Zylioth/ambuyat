@@ -39,7 +39,7 @@ h1:focus-visible{outline:none;box-shadow:none}
 .board::before{left:16%}.board::after{right:20%}
 .menu,#controls{margin-top:auto;display:grid;gap:12px}
 #play{min-height:68px;font-size:26px;border-radius:18px}
-.row{display:flex;gap:10px}.row>*{flex:1}
+.row{display:flex;gap:10px}.menu .row{flex-wrap:wrap}.row>*{flex:1}
 #update{background:var(--teal);color:var(--cream);box-shadow:0 4px 0 var(--deep)}
 #iosTip{margin:0;font-size:15px;background:var(--teal);color:var(--cream);padding:8px 14px;border-radius:12px}
 
@@ -48,7 +48,7 @@ h1:focus-visible{outline:none;box-shadow:none}
 .bubble{position:relative;flex:1;margin:0;min-height:64px;display:flex;align-items:center;background:var(--teal);color:var(--cream);padding:7px 14px;border-radius:18px;font-size:20px;line-height:1.15;font-weight:700;text-wrap:balance}
 .bubble::before{content:"";position:absolute;width:16px;height:16px;background:inherit;transform:rotate(45deg);border-radius:3px}
 .home .bubble{justify-content:center;text-align:center}.home .bubble::before{left:calc(50% - 8px);bottom:-6px}
-.home h1{font-size:22px;line-height:1.1}
+.home h1{font-size:20px;line-height:1.1}
 .cook .bubble::before{left:-5px;top:24px}
 #hint{height:64px}
 .bar img{flex:none;width:56px;height:64px;object-fit:cover;border-radius:16px}
@@ -96,6 +96,7 @@ h2{margin:0;font-size:28px;line-height:1.05;font-weight:800}
 /* Blender's picture, for five stars. */
 #reward img{display:block;width:100%;height:min(150px,18vh);margin-top:12px;object-fit:cover;border-radius:16px}
 #points{margin:6px 0 0;display:flex;justify-content:center;align-items:baseline;gap:12px;font-size:16px;line-height:1.1;font-weight:600}#points b{font-size:34px;line-height:1;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
+#order{margin:8px 0 0;padding:4px 12px 2px;border-radius:10px;background:var(--leaf);color:#fff;font-weight:700}
 dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}dt{font-size:14px;line-height:1.2}dl div+div{border-left:2px solid #ead7b2}dd{margin:0;font-weight:800;font-size:20px;line-height:1.2}
 #result .row button:first-child{flex:0 0 auto;background:#f1dfb8}
 #fresh{text-align:center}#fresh p{margin:8px 0 16px}#fresh button:not(.main){background:#f1dfb8}#fresh .main{min-height:48px;font-size:16px}
@@ -116,7 +117,7 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
   #play{min-height:58px;font-size:22px}.menu,#controls{gap:9px}
   .home h1,#hint{font-size:17px}#hint,.bar img{height:56px}.bubble{min-height:56px}.bar img{width:48px}
   .main{min-height:50px}.slider input{height:46px}
-  #result>img{height:120px}#reward img{height:60px}
+  #result>img{height:120px}#reward img{height:60px}#reward:has(~#order:not([hidden])){display:none}
 }
 @media(max-width:350px){.bar{gap:7px}.bubble{padding:6px 10px}#hint{font-size:16px;line-height:1.1}#dishes button{padding:6px 10px 5px}#dishes b{font-size:16px}#gauges{padding:6px 10px 11px}#stars{font-size:36px}}
 /* Phone held sideways: put the panels beside the bowl, not over it. */

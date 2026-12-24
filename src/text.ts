@@ -6,11 +6,11 @@ export type Scold = 'palui' | 'bida' | 'lului' | 'babal' | 'palis'
 export type DishId = 'ambuyat' | 'wajid' | 'panggang'
 
 type Text = {
-  home: { title: string; best: string; notYet: string; soon: string }
+  home: { best: string; notYet: string; soon: string }
   dishes: Record<DishId, string>
   /** What nenek shouts at a 1-star dish. */
   scold: Record<Scold, string>
-  ui: Record<'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'update' | 'ios' | 'score' | 'time' | 'record' | 'newGame' | 'newGameAsk' | 'newGameWarn' | 'cancel' | 'erase' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
+  ui: Record<'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'update' | 'ios' | 'score' | 'time' | 'record' | 'orderScore' | 'orderTime' | 'orderDone' | 'orderPlate' | 'morePlates' | 'tomorrow' | 'newGame' | 'newGameAsk' | 'newGameWarn' | 'cancel' | 'erase' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
   ambuyat: {
     heat: string; water: string; pour: string; lift: string; texture: string; smooth: string; stage: string
     hints: Record<Hint, string>
@@ -29,7 +29,7 @@ type Text = {
 type Recipe = { question: string; steps: [string, string, string]; stages: [string, string, string] }
 
 const en: Text = {
-  home: { title: 'What are we cooking today?', best: 'Best', notYet: 'Not cooked yet', soon: 'Coming soon' },
+  home: { best: 'Best', notYet: 'Not cooked yet', soon: 'Coming soon' },
   dishes: { ambuyat: 'Ambuyat', wajid: 'Wajid Temburong', panggang: 'Pulut panggang' },
   scold: {
     palui: 'Palui! Is this ambuyat or glue?',
@@ -42,7 +42,8 @@ const en: Text = {
     pause: 'Pause', paused: 'Paused', resume: 'Keep cooking', settings: 'Settings', done: 'Done', river: 'River', cooking: 'Cooking sounds', voice: "Nenek's voice", wait: 'Loading. One moment.',
     play: 'Start cooking', back: 'Back', menu: 'Menu', restart: 'Start over', install: 'Install', sound: 'Sound', language: 'Language', on: 'on', off: 'off',
     again: 'Make another', score: 'Score', time: 'Time', record: 'New record!',
-    newGame: 'New game', newGameAsk: 'Start a new game?', newGameWarn: 'This deletes all your stars and scores. You cannot undo it.', cancel: 'Cancel', erase: 'Delete', update: 'New version. Refresh',
+    orderScore: 'I want {dish}. Score {n}!', orderTime: 'I want {dish}. 4 stars within {n}!', orderDone: 'Order done!', orderPlate: 'Order done! You won a new plate.', morePlates: 'Order done! {n} more for a new plate.', tomorrow: 'Order done! Come back tomorrow.',
+    newGame: 'New game', newGameAsk: 'Start a new game?', newGameWarn: 'This deletes all your stars, scores and plates. You cannot undo it.', cancel: 'Cancel', erase: 'Delete', update: 'New version. Refresh',
     ios: 'To install on iPhone: tap Share, then Add to Home Screen.',
     loading: 'Loading',
     noWebgl: 'This browser could not start 3D. Try the latest Chrome or Safari.',
@@ -112,7 +113,7 @@ const en: Text = {
 // Nenek (hints and comments) speaks Brunei Malay as at home. Buttons, titles and settings use standard Malay as in Brunei, and
 // common English app words stay in English. Ambuyat's 'runny' and 'perfect' comments must match their recordings.
 const ms: Text = {
-  home: { title: 'Masak apa kitani hari ani?', best: 'Terbaik', notYet: 'Belum dimasak', soon: 'Akan datang' },
+  home: { best: 'Terbaik', notYet: 'Belum dimasak', soon: 'Akan datang' },
   dishes: { ambuyat: 'Ambuyat', wajid: 'Wajid Temburong', panggang: 'Pulut panggang' },
   scold: {
     palui: 'Palui! Ambuyat kah ani, atau gam?',
@@ -125,7 +126,8 @@ const ms: Text = {
     pause: 'Pause', paused: 'Rehat sekejap', resume: 'Sambung memasak', settings: 'Settings', done: 'Siap', river: 'Bunyi sungai', cooking: 'Bunyi memasak', voice: 'Suara nenek', wait: 'Loading. Tunggu sebentar.',
     play: 'Mula memasak', back: 'Kembali', menu: 'Menu', restart: 'Mula semula', install: 'Install', sound: 'Bunyi', language: 'Bahasa', on: 'on', off: 'off',
     again: 'Masak lagi', score: 'Skor', time: 'Masa', record: 'Rekod baru!',
-    newGame: 'Game baru', newGameAsk: 'Mula game baru?', newGameWarn: 'Semua bintang dan skor akan dipadam dan tidak boleh dikembalikan.', cancel: 'Batal', erase: 'Padam', update: 'Ada versi baru. Refresh',
+    orderScore: 'Nenek mau {dish}. {n} skor!', orderTime: 'Nenek mau {dish}. 4 bintang dalam {n}!', orderDone: 'Order siap!', orderPlate: 'Order siap! Dapat pinggan baru.', morePlates: 'Order siap! Lagi {n} untuk pinggan baru.', tomorrow: 'Order siap! Datang lagi esok.',
+    newGame: 'Game baru', newGameAsk: 'Mula game baru?', newGameWarn: 'Semua bintang, skor dan pinggan akan dipadam dan tidak boleh dikembalikan.', cancel: 'Batal', erase: 'Padam', update: 'Ada versi baru. Refresh',
     ios: 'Untuk install di iPhone: tekan Share, kemudian Add to Home Screen.',
     loading: 'Loading',
     noWebgl: 'Browser ini tidak dapat membuka 3D. Gunakan Chrome atau Safari yang terbaru.',

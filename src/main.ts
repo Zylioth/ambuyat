@@ -4,10 +4,11 @@ import ambuyatReward from './assets/ambuyat/reward.webp'
 import panggangReward from './assets/panggang/reward.webp'
 import wajidReward from './assets/wajid/reward.webp'
 import { CHANNELS, Sound } from './audio.ts'
-import { another, clock, points } from './rules.ts'
+import { another, clock, meets, orderFor, plateFor, points, today, untilPlate } from './rules.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
+import { usePlate } from './models.ts'
 import { ambuyatLook, panggangLook, wajidLook } from './look.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
@@ -38,8 +39,19 @@ const best = {
     if (score > before) store.set(`${id}.points`, String(score))
     return before > 0 && score > before
   },
-  any: () => DISHES.some(({ id }) => best.get(id) || best.points(id)),
-  clear() { for (const { id } of DISHES) { store.remove(`${id}.best`); store.remove(`${id}.points`) } },
+  any: () => orders.count() > 0 || DISHES.some(({ id }) => best.get(id) || best.points(id)),
+  clear() { for (const { id } of DISHES) { store.remove(`${id}.best`); store.remove(`${id}.points`) } store.remove('orders.count'); store.remove('orders.day') },
+}
+const orders = {
+  count: () => saved('orders.count'),
+  done: () => saved('orders.day') === today(),
+  finish() { store.set('orders.count', String(orders.count() + 1)); store.set('orders.day', String(today())) },
+}
+/** What nenek asks for on the menu, or how far the next plate is once today's order is done. */
+function orderText() {
+  const s = t(), o = orderFor(today()), left = untilPlate(orders.count())
+  if (orders.done()) return left ? s.ui.morePlates.replace('{n}', String(left)) : s.ui.tomorrow
+  return (o.score ? s.ui.orderScore : s.ui.orderTime).replace('{dish}', s.dishes[o.dish]).replace('{n}', o.score ? String(o.score) : clock(o.seconds!))
 }
 const KEYS: Record<string, Key> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'enter', ' ': 'enter' }
 const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
@@ -71,7 +83,8 @@ function start() {
     document.documentElement.lang = lang
     for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = String(s.ui[el.dataset.t as keyof typeof s.ui])
     for (const el of document.querySelectorAll<HTMLElement>('[data-l]')) el.setAttribute('aria-label', String(s.ui[el.dataset.l as keyof typeof s.ui]))
-    $('title').textContent = s.home.title
+    $('title').textContent = orderText()
+    $('newGame').hidden = !best.any()
     $('lang').textContent = lang === 'en' ? 'Bahasa Melayu' : 'English'
     $('lang').lang = lang === 'en' ? 'ms' : 'en'
     for (const c of CHANNELS) $(`volume-${c}`).previousElementSibling!.querySelector('span')!.textContent = s.ui[c]
@@ -103,6 +116,7 @@ function start() {
     if (result.open) result.close()
     dish?.dispose()
     dish = null; open = null
+    usePlate(plateFor(orders.count()))
     table = makeHome()
     kitchen.show(table.root, HOME)
     document.body.dataset.view = view
@@ -198,14 +212,13 @@ function start() {
     $('settingsTitle').textContent = dish ? s.paused : s.settings
     $('done').textContent = dish ? s.resume : s.done
     $('cooking').hidden = !dish
-    $('newGame').hidden = !!dish || !best.any()
     settings.showModal()
   })
   $('done').addEventListener('click', () => settings.close())
   const fresh = $<HTMLDialogElement>('fresh')
-  $('newGame').addEventListener('click', () => { settings.close(); fresh.showModal() })
+  $('newGame').addEventListener('click', () => fresh.showModal())
   $('keep').addEventListener('click', () => fresh.close())
-  $('erase').addEventListener('click', () => { best.clear(); fresh.close(); relabel() })
+  $('erase').addEventListener('click', () => { best.clear(); fresh.close(); showTable('start') })
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
 
@@ -226,6 +239,10 @@ function start() {
       if (i < r.stars) { el.className = 'won'; el.style.setProperty('--i', String(i)) }
       return el
     }))
+    const plates = plateFor(orders.count()), filled = !orders.done() && meets(orderFor(today()), open, r.stars, score, seconds)
+    if (filled) orders.finish()
+    $('order').hidden = !filled
+    $('order').textContent = plateFor(orders.count()) > plates ? t().ui.orderPlate : t().ui.orderDone
     result.classList.toggle('angry', r.stars === 1)
     const prize = r.stars === 5 ? REWARD[open] : undefined
     $('reward').hidden = !prize

@@ -405,11 +405,16 @@ export function makePaintedRoll(look: PanggangLook) {
 }
 
 /** A white enamel plate with a blue rim. */
+const PLATES = [['#f6f1e6', '#1c4796'], ['#f8ebe2', '#b3261e'], ['#e6f1e4', '#1f7a4d'], ['#f8ebc6', '#c08a1e']]
+let plate = 0
+/** Picks which plate to serve on. Nenek's daily orders win new ones. */
+export const usePlate = (n: number) => { plate = n }
 export function makeEnamelPlate() {
+  const [enamel, edge] = PLATES[plate]
   const g = new THREE.Group()
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.017, 8, 56), std('#1c4796', 0.25))
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.85, plate ? 0.026 : 0.017, 8, 56), std(edge, 0.25))
   rim.rotation.x = Math.PI / 2; rim.position.y = 0.128
-  g.add(makePlate('#f6f1e6'), rim)
+  g.add(makePlate(enamel), rim)
   return g
 }
 

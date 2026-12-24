@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGoo, step, score, hint, thickness, KETTLE_CAPACITY } from '../src/dishes/ambuyat/sim.ts'
-import { another, clock, points } from '../src/rules.ts'
+import { another, clock, points, meets, orderFor, plateFor, untilPlate } from '../src/rules.ts'
 
 type Play = (t: number, water: number) => { pour: number; speed: number }
 function play(seconds: number, how: Play) {
@@ -61,6 +61,17 @@ test('points reward quality first, then speed', () => {
   assert.equal(points('ambuyat', 0, 5), 0)
   assert.ok(points('wajid', 0.5, 10) < points('wajid', 0.9, 500), 'fast and bad must lose to slow and good')
   assert.equal(clock(65.9), '1:05')
+})
+
+test("nenek's order changes daily, can be met, and wins plates", () => {
+  assert.equal(new Set([0, 1, 2].map((d) => orderFor(d).dish)).size, 3)
+  for (let d = 0; d < 9; d++) {
+    const o = orderFor(d)
+    assert.ok(meets(o, o.dish, 5, 1000, 20))
+    assert.ok(!meets(o, o.dish, 1, 100, 500))
+  }
+  assert.deepEqual([0, 1, 2, 3, 7].map(plateFor), [0, 1, 1, 2, 3])
+  assert.deepEqual([0, 1, 3, 7, 9].map(untilPlate), [1, 2, 4, 0, 0])
 })
 
 test('raw slurry gets no credit for being smooth', () => {
