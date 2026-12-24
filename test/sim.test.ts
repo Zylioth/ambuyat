@@ -63,15 +63,16 @@ test('points reward quality first, then speed', () => {
   assert.equal(clock(65.9), '1:05')
 })
 
-test("nenek's order changes daily, can be met, and wins plates", () => {
+test("nenek's order changes every time, can be met, and wins plates", () => {
   assert.equal(new Set([0, 1, 2].map((d) => orderFor(d).dish)).size, 3)
   for (let d = 0; d < 9; d++) {
     const o = orderFor(d)
     assert.ok(meets(o, o.dish, 5, 1000, 20))
     assert.ok(!meets(o, o.dish, 1, 100, 500))
+    assert.notDeepEqual(o, orderFor(d + 1))
   }
-  assert.deepEqual([0, 1, 2, 3, 7].map(plateFor), [0, 1, 1, 2, 3])
-  assert.deepEqual([0, 1, 3, 7, 9].map(untilPlate), [1, 2, 4, 0, 0])
+  assert.deepEqual([0, 1, 2, 3, 5, 7].map(plateFor), [0, 1, 1, 2, 3, 4])
+  assert.deepEqual([0, 1, 3, 7, 9].map(untilPlate), [1, 2, 2, 0, 0])
 })
 
 test('badges are won for the right things', () => {

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { platePicture } from './plates.ts'
 import { gelMaterial, grilledMaterial, type AmbuyatLook, type PanggangLook, type WajidLook } from './look.ts'
 
 // Placeholder shapes. Each function can be swapped for a Blender GLB later.
@@ -404,17 +405,24 @@ export function makePaintedRoll(look: PanggangLook) {
   return { root, spin, picks, paint(side: 0 | 1, char: number) { halves[side].value = char } }
 }
 
-/** A white enamel plate with a blue rim. */
-const PLATES = [['#f6f1e6', '#1c4796'], ['#f8ebe2', '#b3261e'], ['#e6f1e4', '#1f7a4d'], ['#f8ebc6', '#c08a1e']]
+const ORANGE_GLASS = 2
 let plate = 0
-/** Picks which plate to serve on. Nenek's daily orders win new ones. */
+/** Picks which plate to serve on. Nenek's orders win new ones. */
 export const usePlate = (n: number) => { plate = n }
 export function makeEnamelPlate() {
-  const [enamel, edge] = PLATES[plate]
   const g = new THREE.Group()
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.85, plate ? 0.026 : 0.017, 8, 56), std(edge, 0.25))
-  rim.rotation.x = Math.PI / 2; rim.position.y = 0.128
-  g.add(makePlate(enamel), rim)
+  if (!plate) {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.017, 8, 56), std('#1c4796', 0.25))
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.128
+    g.add(makePlate('#f6f1e6'), rim)
+    return g
+  }
+  const o = makePlate('#ffffff'), look = o.material as THREE.MeshStandardMaterial, p = o.geometry.attributes.position, uv = o.geometry.attributes.uv
+  // The picture is laid flat over the plate from above.
+  for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / 1.75, 0.5 - p.getZ(i) / 1.75)
+  look.map = new THREE.CanvasTexture(platePicture(plate)); look.map.colorSpace = THREE.SRGBColorSpace; look.map.anisotropy = 4
+  if (plate === ORANGE_GLASS) { look.color.set('#f2bd8a'); look.roughness = 0.08; look.transparent = true; look.opacity = 0.9 }
+  g.add(o)
   return g
 }
 

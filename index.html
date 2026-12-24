@@ -75,6 +75,7 @@
       <h1 id="title" class="bubble"></h1>
       <button class="settings icon" type="button" data-l="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9m6 0h3M3 17h3m6 0h9M12 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg></button>
     </div>
+    <button id="openPlates" class="icon" type="button" data-l="plates"><canvas width="96" height="96" aria-hidden="true"></canvas></button>
     <div id="dishes"></div>
   </section>
 
@@ -123,6 +124,13 @@
   <div id="player"><b></b><button id="rename" type="button" data-t="rename"></button><button id="remove" type="button" data-t="remove"></button></div>
   <button id="boardDone" type="button" class="main" autofocus data-t="done"></button>
 </dialog>
+<dialog id="plates" aria-labelledby="platesTitle">
+  <h2 id="platesTitle" data-t="plates"></h2>
+  <p data-t="platesNote"></p>
+  <div id="plateList"></div>
+  <button id="platesDone" type="button" class="main" autofocus data-t="done"></button>
+</dialog>
+
 <dialog id="badges" aria-labelledby="badgesTitle">
   <h2><span id="badgesTitle" data-t="badges"></span> <small id="badgeCount"></small></h2>
   <ul id="badgeList" tabindex="0" aria-labelledby="badgesTitle"></ul>

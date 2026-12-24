@@ -6,11 +6,12 @@ import wajidReward from './assets/wajid/reward.webp'
 import { badges, setUpBadges } from './badges.ts'
 import { finishRun, setUpBoard, startRun } from './board.ts'
 import { CHANNELS, Sound } from './audio.ts'
-import { another, clock, meets, orderFor, plateFor, points, today, untilPlate } from './rules.ts'
+import { another, clock, meets, orderFor, ordersFor, plateFor, points, today, untilPlate } from './rules.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
 import { usePlate } from './models.ts'
+import { PLATE_COUNT, platePicture } from './plates.ts'
 import { ambuyatLook, panggangLook, wajidLook } from './look.ts'
 import { setUpShare, type Shared } from './share.ts'
 import { countVisit } from './visit.ts'
@@ -44,17 +45,18 @@ const best = {
     return before > 0 && score > before
   },
   any: () => orders.count() > 0 || DISHES.some(({ id }) => best.get(id) || best.points(id)),
-  clear() { for (const { id } of DISHES) { store.remove(`${id}.best`); store.remove(`${id}.points`) } store.remove('orders.count'); store.remove('orders.day'); badges.clear() },
+  clear() { for (const { id } of DISHES) { store.remove(`${id}.best`); store.remove(`${id}.points`) } store.remove('orders.count'); store.remove('orders.day'); store.remove('plate'); badges.clear() },
 }
 const orders = {
   count: () => saved('orders.count'),
-  done: () => saved('orders.day') === today(),
-  finish() { store.set('orders.count', String(orders.count() + 1)); store.set('orders.day', String(today())) },
+  now: () => orderFor(today() + orders.count()),
+  finish() { store.set('orders.count', String(orders.count() + 1)) },
 }
-/** What nenek asks for on the menu, or how far the next plate is once today's order is done. */
+/** The plate the player picked, or the newest one they have won. */
+const plateNow = () => { const won = plateFor(orders.count()), picked = store.get('plate'); return picked === null ? won : Math.min(won, Number(picked) || 0) }
+/** What nenek asks for next. */
 function orderText() {
-  const s = t(), o = orderFor(today()), left = untilPlate(orders.count())
-  if (orders.done()) return left ? s.ui.morePlates.replace('{n}', String(left)) : s.ui.tomorrow
+  const s = t(), o = orders.now()
   return (o.score ? s.ui.orderScore : s.ui.orderTime).replace('{dish}', s.dishes[o.dish]).replace('{n}', o.score ? String(o.score) : clock(o.seconds!))
 }
 const KEYS: Record<string, Key> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'enter', ' ': 'enter' }
@@ -88,6 +90,8 @@ function start() {
     for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = String(s.ui[el.dataset.t as keyof typeof s.ui])
     for (const el of document.querySelectorAll<HTMLElement>('[data-l]')) el.setAttribute('aria-label', String(s.ui[el.dataset.l as keyof typeof s.ui]))
     $('title').textContent = orderText()
+    const icon = $('openPlates').querySelector('canvas')!.getContext('2d')!
+    icon.clearRect(0, 0, 96, 96); icon.drawImage(platePicture(plateNow()), 0, 0, 96, 96)
     $('newGame').hidden = !best.any()
     $('lang').textContent = lang === 'en' ? 'Bahasa Melayu' : 'English'
     $('lang').lang = lang === 'en' ? 'ms' : 'en'
@@ -120,7 +124,7 @@ function start() {
     if (result.open) result.close()
     dish?.dispose()
     dish = null; open = null
-    usePlate(plateFor(orders.count()))
+    usePlate(plateNow())
     table = makeHome()
     kitchen.show(table.root, HOME)
     document.body.dataset.view = view
@@ -159,9 +163,27 @@ function start() {
     }
   }
 
+  const plates = $<HTMLDialogElement>('plates')
+  function listPlates() {
+    const s = t().ui, count = orders.count(), on = plateNow()
+    $('plateList').replaceChildren(...Array.from({ length: PLATE_COUNT }, (_, n) => {
+      const b = document.createElement('button'), name = document.createElement('b'), note = document.createElement('span'), left = ordersFor(n) - count
+      const picture = document.createElement('canvas')
+      picture.width = picture.height = 192; picture.getContext('2d')!.drawImage(platePicture(n), 0, 0, 192, 192)
+      b.type = 'button'; b.disabled = left > 0; b.setAttribute('aria-pressed', String(n === on))
+      name.textContent = s.plateNames[n]
+      note.textContent = left > 0 ? s.plateLeft.replace('{n}', String(left)) : n === on ? s.plateOn : ''
+      b.append(picture, name, note)
+      b.addEventListener('click', () => { store.set('plate', String(n)); showTable('home'); listPlates(); $('plateList').querySelectorAll('button')[n].focus() })
+      return b
+    }))
+  }
+  $('openPlates').addEventListener('click', () => { listPlates(); plates.showModal() })
+  $('platesDone').addEventListener('click', () => plates.close())
+
   // The dish lives in the address, so the phone's Back button goes dish, menu, start screen instead of closing the game.
   const route = () => {
-    for (const d of [settings, ...['fresh', 'board', 'leave', 'badges', 'share'].map((id) => $<HTMLDialogElement>(id))]) if (d.open) d.close()
+    for (const d of [settings, ...['fresh', 'board', 'leave', 'badges', 'plates', 'share'].map((id) => $<HTMLDialogElement>(id))]) if (d.open) d.close()
     const id = DISHES.find((d) => d.load && `#${d.id}` === location.hash)?.id
     if (id) void cook(id); else showTable(location.hash === '#menu' ? 'home' : 'start')
   }
@@ -247,8 +269,11 @@ function start() {
       if (i < r.stars) { el.className = 'won'; el.style.setProperty('--i', String(i)) }
       return el
     }))
-    const plates = plateFor(orders.count()), filled = !orders.done() && meets(orderFor(today()), open, r.stars, score, seconds)
+    const before = plateFor(orders.count()), order = orders.now(), filled = meets(order, open, r.stars, score, seconds), missed = !filled && order.dish === open && r.stars > 1 ? orderText() : ''
     if (filled) orders.finish()
+    const plate = plateFor(orders.count()), left = untilPlate(orders.count())
+    // A plate just won goes straight on the table.
+    if (plate > before) store.set('plate', String(plate))
     result.classList.toggle('angry', r.stars === 1)
     const prize = r.stars === 5 ? REWARD[open] : undefined
     $('reward').hidden = !prize
@@ -260,8 +285,9 @@ function start() {
     if (shout) badges.heard(shout)
     const each = (get: (id: DishId) => number) => Object.fromEntries(DISHES.map(({ id }) => [id, get(id)])) as Record<DishId, number>
     const fresh = badges.check({ stars: each(best.get), points: each(best.points), orders: orders.count(), now: { dish: open, stars: r.stars, seconds } })
-    $('order').hidden = !filled && !fresh.length
-    $('order').textContent = [filled && (plateFor(orders.count()) > plates ? t().ui.orderPlate : t().ui.orderDone), fresh.length && t().ui.newBadge.replace('{n}', fresh.join(', '))].filter(Boolean).join(' ')
+    $('order').hidden = !filled && !missed && !fresh.length
+    $('order').classList.toggle('missed', !!missed && !fresh.length)
+    $('order').textContent = [filled && (plate > before ? t().ui.orderPlate.replace('{n}', t().ui.plateNames[plate]) : left ? t().ui.morePlates.replace('{n}', String(left)) : t().ui.orderDone), !fresh.length && missed && t().ui.orderMissed.replace('{n}', missed), fresh.length && t().ui.newBadge.replace('{n}', fresh.join(', '))].filter(Boolean).join(' ')
     shared = { dish: open, stars: r.stars, score, time: clock(seconds), quote: $('comment').textContent }
     $('parts').replaceChildren(...r.parts.map(([label, n]) => {
       const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')

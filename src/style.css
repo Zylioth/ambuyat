@@ -96,7 +96,7 @@ h2{margin:0;font-size:28px;line-height:1.05;font-weight:800}
 /* Blender's picture, for five stars. */
 #reward img{display:block;width:100%;height:min(150px,18vh);margin-top:12px;object-fit:cover;border-radius:16px}
 #points{margin:6px 0 0;display:flex;justify-content:center;align-items:baseline;gap:12px;font-size:16px;line-height:1.1;font-weight:600}#points b{font-size:34px;line-height:1;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}
-#order{margin:8px 0 0;padding:4px 12px 2px;border-radius:10px;background:var(--leaf);color:#fff;font-weight:700}
+#order{margin:8px 0 0;padding:4px 12px 2px;border-radius:10px;background:var(--leaf);color:#fff;font-weight:700}#order.missed{background:#f1dfb8;color:var(--ink)}
 dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}dt{font-size:14px;line-height:1.2}dl div+div{border-left:2px solid #ead7b2}dd{margin:0;font-weight:800;font-size:20px;line-height:1.2}
 #result .row{align-items:center}#result .row .icon{flex:none;background:var(--teal);color:var(--cream);box-shadow:0 4px 0 var(--deep)}
 #result .row button:first-child{flex:0 0 auto;background:#f1dfb8}
@@ -118,6 +118,12 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
 #badgeList{margin:0;padding:0 10px 0 0;list-style:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;text-align:left;display:grid;gap:4px}
 #badgeList li{display:flex;gap:12px;align-items:center;min-height:54px;padding:4px 0}#badgeList div{flex:1}#badgeList b,#badgeList span{display:block;line-height:1.15}#badgeList span{font-size:14px;color:#6b5540}
 #badgeList i{font-style:normal;font-size:14px;font-weight:700;color:#6b5540}#badgeList .won i{color:var(--leaf)}
+#openPlates{align-self:flex-end;margin-top:10px}#openPlates canvas{width:40px;height:40px}
+#plates{text-align:center}#plates p{margin:6px 0 12px}#plates .main{width:100%}
+#plateList{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px}
+#plateList button{flex:0 0 calc((100% - 16px)/3);display:grid;justify-items:center;align-content:start;padding:8px 2px 6px;background:#fffaf0;box-shadow:none;line-height:1.15}
+#plateList canvas{width:72px;height:72px;margin-bottom:4px}#plateList b{font-size:15px}#plateList span{font-size:14px;font-weight:600;color:var(--leaf);min-height:17px}
+#plateList [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--teal)}#plateList :disabled{background:#f1e3c4}#plateList :disabled canvas{opacity:.4}#plateList :disabled span{color:#6b5540}
 #badgeList svg{flex:none;width:46px;height:46px;padding:10px;border-radius:50%;background:#ead7b2;fill:none;stroke:#8a7355;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #badgeList .won svg{background:var(--teal);stroke:var(--cream);box-shadow:inset 0 0 0 2px var(--teal),inset 0 0 0 4px var(--cream)}
 #share{text-align:center}#share[open]{display:grid;gap:12px}#shareNote{margin:0}
@@ -148,6 +154,7 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
 @media(max-width:350px){.tabs{gap:4px}.tabs button{padding-inline:3px;font-size:14px}.bar{gap:7px}.bubble{padding:6px 10px}#hint{font-size:16px;line-height:1.1}#dishes button{padding:6px 10px 5px}#dishes b{font-size:16px}#gauges{padding:6px 10px 11px}#stars{font-size:36px}}
 /* Phone held sideways: put the panels beside the bowl, not over it. */
 @media(orientation:landscape) and (max-height:500px){
+  #plates{width:min(560px,calc(100vw - 32px));padding:14px 20px}#plates p{margin:2px 0 8px}#plateList{margin-bottom:10px}#plateList button{flex-basis:calc((100% - 32px)/5)}
   .start,.home,.cook{max-width:none}
   .cooknenek{top:3%;height:52%}.home .bubble::before{left:auto;right:-5px;bottom:24px}
   .board{align-self:flex-start;font-size:32px;margin:0}.start>.icon{position:absolute;right:calc(16px + env(safe-area-inset-right))}
