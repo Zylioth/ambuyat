@@ -2,7 +2,7 @@ import type { Object3D } from 'three'
 import type { Kitchen } from './kitchen.ts'
 import type { Sound } from './audio.ts'
 
-export type Result = { stars: number; title: string; nenek: string; /** Recording of nenek saying it, if there is one. */ voice?: string; parts: [label: string, stars: number][] }
+export type Result = { stars: number; /** How well it was cooked, 0 to 1. */ quality: number; title: string; nenek: string; /** Recording of nenek saying it, if there is one. */ voice?: string; parts: [label: string, stars: number][] }
 export type TouchPhase = 'down' | 'move' | 'up'
 export type Key = 'left' | 'right' | 'up' | 'down' | 'enter'
 
@@ -23,5 +23,5 @@ export interface Dish {
   dispose(): void
 }
 
-export type DishHost = { kitchen: Kitchen; sound: Sound; gauges: HTMLElement; controls: HTMLElement; begin(): void }
+export type DishHost = { kitchen: Kitchen; sound: Sound; gauges: HTMLElement; controls: HTMLElement; /** Cooking has started: the clock runs from the first call. */ begin(): void }
 export type MakeDish = (host: DishHost) => Dish

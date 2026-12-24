@@ -69,13 +69,14 @@ export function hint(g: Goo, pour: number, speed: number): Hint {
 }
 
 export type Verdict = 'raw' | 'runny' | 'stiff' | 'lumpy' | 'messy' | 'good' | 'perfect'
-export type Score = { texture: number; smooth: number; total: number; verdict: Verdict }
+export type Score = { texture: number; smooth: number; total: number; quality: number; verdict: Verdict }
 
 export function score(g: Goo): Score {
   const under = clamp((WATER_GOOD[0] - g.water) / 1)
   const over = clamp((g.water - WATER_GOOD[1]) / 0.9)
   const texture = clamp(Math.min(1, g.cook / 0.9) - under * 0.5 - over * 0.7)
-  const smooth = clamp(1 - g.lumps * 1.7 - g.spill * 0.8)
+  // Lumps only form as it cooks, so raw slurry gets no credit for being smooth.
+  const smooth = clamp(1 - g.lumps * 1.7 - g.spill * 0.8) * clamp(g.cook / 0.55)
   // Raw starch with no lumps is still not ambuyat, so texture caps the total.
   const raw = Math.min(texture * 0.6 + smooth * 0.4, texture + 0.15)
   const stars = (v: number) => Math.max(1, Math.round(v * 5))
@@ -86,5 +87,5 @@ export function score(g: Goo): Score {
   else if (under > 0.3) verdict = 'stiff'
   else if (g.spill > 0.25) verdict = 'messy'
   else if (smooth < 0.6) verdict = 'lumpy'
-  return { texture: stars(texture), smooth: stars(smooth), total, verdict }
+  return { texture: stars(texture), smooth: stars(smooth), total, quality: raw, verdict }
 }

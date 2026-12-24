@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGoo, step, score, hint, thickness, KETTLE_CAPACITY } from '../src/dishes/ambuyat/sim.ts'
-import { another } from '../src/rules.ts'
+import { another, clock, points } from '../src/rules.ts'
 
 type Play = (t: number, water: number) => { pour: number; speed: number }
 function play(seconds: number, how: Play) {
@@ -53,4 +53,18 @@ test('nenek does not repeat a line twice in a row', () => {
   for (let i = 0; i < 200; i++) { const now = another(lines, last); assert.notEqual(now, last); heard.add(last = now) }
   assert.equal(heard.size, 3)
   assert.equal(another(['only'], 'only'), 'only')
+})
+
+test('points reward quality first, then speed', () => {
+  assert.equal(points('ambuyat', 1, 15), 1000)
+  assert.equal(points('ambuyat', 1, 500), 700)
+  assert.equal(points('ambuyat', 0, 5), 0)
+  assert.ok(points('wajid', 0.5, 10) < points('wajid', 0.9, 500), 'fast and bad must lose to slow and good')
+  assert.equal(clock(65.9), '1:05')
+})
+
+test('raw slurry gets no credit for being smooth', () => {
+  const g = newGoo()
+  for (let i = 0; i < 300; i++) step(g, 1 / 60, 0.2, 1)
+  assert.equal(score(g).smooth, 1)
 })

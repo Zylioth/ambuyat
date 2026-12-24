@@ -77,8 +77,8 @@ export function steppedDish<C extends string>(host: DishHost, plan: {
     root,
     label: () => step?.label ?? plan.question,
     hint: () => step?.hint() ?? plan.question,
-    touch(x, y, phase) { if (phase === 'down') host.begin(); if (!leaving) step?.touch(x, y, phase) },
-    key(key) { if (key) host.begin(); if (!leaving || !key) step?.key(key) },
+    touch(x, y, phase) { if (phase === 'down' && step) host.begin(); if (!leaving) step?.touch(x, y, phase) },
+    key(key) { if (key && step) host.begin(); if (!leaving || !key) step?.key(key) },
     frame(dt, time) {
       step?.frame(dt, time)
       if (leaving && (leaving -= dt) <= 0) {
@@ -102,7 +102,7 @@ export function verdict(results: StepResult[], names: string[], lines: Record<st
   const n = stars(total)
   const key = worst.score < 0.6 && worst.fault ? worst.fault : n === 5 ? 'perfect' : 'good'
   const [title, nenek] = lines[key]
-  return { stars: n, title, nenek, parts: results.map((r, i) => [names[i], stars(r.score)]) }
+  return { stars: n, quality: total, title, nenek, parts: results.map((r, i) => [names[i], stars(r.score)]) }
 }
 
 /** A guided drag from one point to another across the table, with dots to show the way. */

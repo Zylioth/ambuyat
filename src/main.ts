@@ -3,7 +3,7 @@ import { registerSW } from 'virtual:pwa-register'
 import ambuyatReward from './assets/ambuyat/reward.webp'
 import panggangReward from './assets/panggang/reward.webp'
 import { CHANNELS, Sound } from './audio.ts'
-import { another } from './rules.ts'
+import { another, clock, points } from './rules.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
@@ -26,9 +26,19 @@ const SCOLDS: Record<DishId, Scold[]> = {
 }
 /** Blender's picture of the dish, shown for five stars. */
 const REWARD: Partial<Record<DishId, string>> = { ambuyat: ambuyatReward, panggang: panggangReward }
+const saved = (key: string) => Number(store.get(key)) || 0
 const best = {
-  get: (id: DishId) => Number(store.get(`${id}.best`)) || 0,
-  set: (id: DishId, stars: number) => { if (stars > best.get(id)) store.set(`${id}.best`, String(stars)) },
+  get: (id: DishId) => saved(`${id}.best`),
+  points: (id: DishId) => saved(`${id}.points`),
+  /** Stars and points each keep their own best. Returns true when the points beat an earlier score. */
+  set(id: DishId, stars: number, score: number) {
+    const before = best.points(id)
+    if (stars > best.get(id)) store.set(`${id}.best`, String(stars))
+    if (score > before) store.set(`${id}.points`, String(score))
+    return before > 0 && score > before
+  },
+  any: () => DISHES.some(({ id }) => best.get(id) || best.points(id)),
+  clear() { for (const { id } of DISHES) { store.remove(`${id}.best`); store.remove(`${id}.points`) } },
 }
 const KEYS: Record<string, Key> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'enter', ' ': 'enter' }
 const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
@@ -50,6 +60,10 @@ function start() {
   let dish: Dish | null = null, open: DishId | null = null
   let table: ReturnType<typeof makeHome> | null = null
   let visit = 0, hintShown = '', hintAge = 0
+  /** Seconds spent cooking this dish. It waits while the game is paused. */
+  let seconds = 0, timing = false
+  const showClock = () => { $('clock').hidden = !timing; const now = clock(seconds); if ($('clock').textContent !== now) $('clock').textContent = now }
+  const resetClock = () => { seconds = 0; timing = false; showClock() }
 
   function relabel() {
     const s = t()
@@ -65,6 +79,7 @@ function start() {
       const card = $(`dish-${id}`), stars = best.get(id), note = card.querySelector<HTMLElement>('small')!
       card.querySelector('b')!.textContent = s.dishes[id]
       note.textContent = !load ? s.home.soon : stars ? starText(stars) : s.home.notYet
+      card.querySelector('i')!.textContent = load && best.points(id) ? String(best.points(id)) : ''
       note.classList.toggle('stars', !!load && stars > 0)
       if (load && stars) note.setAttribute('aria-label', `${s.home.best}: ${starLabel(stars)}`); else note.removeAttribute('aria-label')
     }
@@ -107,7 +122,8 @@ function start() {
       if (mine !== visit) return
       dish?.dispose()
       table = null; open = id
-      dish = make({ kitchen, sound, gauges: $('gauges'), controls: $('controls'), begin: () => sound.start() })
+      dish = make({ kitchen, sound, gauges: $('gauges'), controls: $('controls'), begin: () => { sound.start(); timing = true } })
+      resetClock()
       kitchen.show(dish.root, COOKING)
       document.body.dataset.view = 'cook'
       stage.tabIndex = 0; stage.removeAttribute('aria-hidden')
@@ -126,7 +142,7 @@ function start() {
 
   // The dish lives in the address, so the phone's Back button goes dish, menu, start screen instead of closing the game.
   const route = () => {
-    if (settings.open) settings.close()
+    for (const d of [settings, $<HTMLDialogElement>('fresh')]) if (d.open) d.close()
     const id = DISHES.find((d) => d.load && `#${d.id}` === location.hash)?.id
     if (id) void cook(id); else showTable(location.hash === '#menu' ? 'home' : 'start')
   }
@@ -134,7 +150,7 @@ function start() {
   for (const id of ['play', 'menu', 'toMenu']) $(id).addEventListener('click', () => { location.hash = 'menu' })
   $('back').addEventListener('click', () => { location.hash = '' })
 
-  $('dishes').innerHTML = DISHES.map(({ id, load }) => `<button id="dish-${id}" type="button"${load ? '' : ' disabled'}><b></b><small></small></button>`).join('')
+  $('dishes').innerHTML = DISHES.map(({ id, load }) => `<button id="dish-${id}" type="button"${load ? '' : ' disabled'}><b></b><small></small><i></i></button>`).join('')
   for (const { id } of DISHES) $(`dish-${id}`).addEventListener('click', () => { location.hash = id })
 
   document.addEventListener('pointerdown', () => sound.start())
@@ -172,8 +188,8 @@ function start() {
   for (const type of ['keyup', 'blur'] as const) stage.addEventListener(type, () => dish?.key(null))
 
   $('again').addEventListener('click', () => result.close())
-  result.addEventListener('close', () => { sound.hush(); dish?.reset() })
-  $('restart').addEventListener('click', () => { settings.close(); dish?.reset(); hintShown = '' })
+  result.addEventListener('close', () => { sound.hush(); dish?.reset(); resetClock() })
+  $('restart').addEventListener('click', () => { settings.close(); dish?.reset(); resetClock(); hintShown = '' })
   $('sound').addEventListener('click', () => { sound.toggle(); relabel() })
   for (const b of document.querySelectorAll('.settings')) b.addEventListener('click', () => {
     const s = t().ui
@@ -181,9 +197,14 @@ function start() {
     $('settingsTitle').textContent = dish ? s.paused : s.settings
     $('done').textContent = dish ? s.resume : s.done
     $('cooking').hidden = !dish
+    $('newGame').hidden = !!dish || !best.any()
     settings.showModal()
   })
   $('done').addEventListener('click', () => settings.close())
+  const fresh = $<HTMLDialogElement>('fresh')
+  $('newGame').addEventListener('click', () => { settings.close(); fresh.showModal() })
+  $('keep').addEventListener('click', () => fresh.close())
+  $('erase').addEventListener('click', () => { best.clear(); fresh.close(); relabel() })
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
 
@@ -195,7 +216,9 @@ function start() {
   function showResult() {
     const r = dish?.result()
     if (!r || !open) return
-    best.set(open, r.stars)
+    const score = points(open, r.quality, seconds), record = best.set(open, r.stars, score)
+    $('points').querySelector('b')!.textContent = String(score)
+    $('took').textContent = record ? t().ui.record : `${t().ui.time} ${clock(seconds)}`
     $('stars').replaceChildren(...[...starText(r.stars)].map((star, i) => {
       const el = document.createElement('span')
       el.textContent = star
@@ -238,6 +261,7 @@ function start() {
     if (gap > 0.5) return
     const dt = Math.min(gap, 0.05)
     dish.frame(dt, now / 1000)
+    if (timing && !result.open) { seconds += dt; showClock() }
     // The result card covers a still scene, so there is nothing new to draw.
     if (result.open) return
     kitchen.render()
