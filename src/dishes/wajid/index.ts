@@ -1,7 +1,8 @@
 import * as THREE from 'three'
 import type { Key, MakeDish } from '../../dish.ts'
 import { button, gauge, slider } from '../../hud.ts'
-import { KUALI_Y, kualiRadiusAt, makeKuali, makePlate, makeSpoon, makeStove, makeWajidPlate, makeWajidRice, nyirik, parcelMaker } from '../../models.ts'
+import { wajidLook } from '../../look.ts'
+import { KUALI_Y, kualiRadiusAt, makeEnamelPlate, makeKuali, makePaintedParcel, makePaintedWajid, makePaintedWajidPlate, makeSpoon, makeStove } from '../../models.ts'
 import { AMOUNT_GOOD, amountScore } from '../../rules.ts'
 import { Swipe, steppedDish, verdict, type Step, type StepHost } from '../../steps.ts'
 import { Stirrer } from '../../stirrer.ts'
@@ -135,36 +136,71 @@ function coat(host: StepHost, rice: Rice): Step {
 }
 
 const PARCELS = 3
-/** Hold to spoon rice, fold four sides, then push the pin through. Three times over. */
-function wrap(host: StepHost): Step {
-  const s = t().wajid, root = new THREE.Group(), Y = 0.09, L = 1.35, W = 0.6
-  const plate = makePlate('#fff3dc'); plate.position.set(0, 0.04, -1.85)
-  const mat = nyirik(), leaf = new THREE.Group(); leaf.position.y = Y
-  const middle = new THREE.Mesh(new THREE.PlaneGeometry(L, W), mat); middle.rotation.x = -Math.PI / 2
-  leaf.add(middle)
-  // near, far, left, right
-  const flaps = [0, 1, 2, 3].map((i) => {
-    const hinge = new THREE.Group(), across = i < 2
-    const geo = across ? new THREE.PlaneGeometry(L, 0.68, 8, 8) : new THREE.PlaneGeometry(0.72, W, 8, 8)
-    if (!across) { // the leaf narrows towards its tips
-      const p = geo.attributes.position
-      for (let k = 0; k < p.count; k++) { const u = (p.getX(k) * (i === 2 ? -1 : 1) + 0.36) / 0.72; p.setY(k, p.getY(k) * Math.sqrt(1 - u * u * 0.9)) }
-    }
-    geo.rotateX(-Math.PI / 2)
-    geo.translate(i === 2 ? -0.36 : i === 3 ? 0.36 : 0, 0, i === 0 ? 0.34 : i === 1 ? -0.34 : 0)
-    hinge.position.set(i === 2 ? -L / 2 : i === 3 ? L / 2 : 0, 0.002 + i * 0.012, i === 0 ? W / 2 : i === 1 ? -W / 2 : 0)
-    hinge.add(new THREE.Mesh(geo, mat))
-    leaf.add(hinge)
-    return hinge
-  })
-  leaf.traverse((o) => { o.castShadow = o.receiveShadow = true })
-  const rice = makeWajidRice()
-  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.7, 6), new THREE.MeshStandardMaterial({ color: '#c79a55', roughness: 0.7 }))
-  pin.rotation.z = Math.PI / 2
-  root.add(plate, leaf, rice, pin)
+/** The part of the leaf under the rice, and how far each short end and long side reaches past it. */
+const LEAF = { L: 1.35, W: 0.6, end: 0.72, side: 0.68 }
 
-  const paths: [number[], number[]][] = [[[0, 0.95], [0, -0.15]], [[0, -0.95], [0, 0.15]], [[-1.25, 0], [-0.25, 0]], [[1.25, 0], [0.25, 0]], [[-0.6, 0.05], [0.5, 0.05]]]
-  const make = parcelMaker(), finished: { o: THREE.Object3D; to: THREE.Vector3 }[] = []
+/** A flat nyirik leaf that really folds: short ends first, with their corners, then the long sides over them. */
+function foldingLeaf() {
+  const look = wajidLook.now()!, { L, W, end, side } = LEAF, geo = new THREE.BufferGeometry()
+  const steps = (mid: number, flap: number, n: number, m: number) => Array.from({ length: n * 2 + m + 1 }, (_, i) =>
+    i < n ? -mid - flap * (1 - i / n) : i > n + m ? mid + flap * ((i - n - m) / n) : -mid + (2 * mid * (i - n)) / m)
+  const xs = steps(L / 2, end, 8, 6), zs = steps(W / 2, side, 8, 4), flat: [number, number][] = [], uv: number[] = [], index: number[] = []
+  for (const x of xs) {
+    const half = (W / 2 + side) * Math.max(0.02, 1 - Math.abs(x / (L / 2 + end)) ** 2.3) ** 0.75
+    for (const z of zs) {
+      const edge = Math.min(W / 2, half), a = Math.abs(z)
+      const wide = Math.sign(z) * (a <= W / 2 ? Math.min(a, half) : edge + ((a - W / 2) / side) * (half - edge))
+      flat.push([x, wide]); uv.push(x / 3 + 0.5, 0.5 - wide / 2.1)
+    }
+  }
+  const n = zs.length
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < n - 1; j++) { const a = i * n + j; index.push(a, a + 1, a + n, a + 1, a + n + 1, a + n) }
+  const position = new THREE.BufferAttribute(new Float32Array(flat.length * 3), 3)
+  geo.setAttribute('position', position); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index)
+  const root = new THREE.Group()
+  for (const [map, face] of [[look.inside, THREE.FrontSide], [look.outside, THREE.BackSide]] as const) {
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, roughness: 0.45, side: face }))
+    m.castShadow = m.receiveShadow = true; m.frustumCulled = false
+    root.add(m)
+  }
+  /** A flap goes up the side of the rice, then lies over the top. Returns how far out and how high a point ends up. */
+  const bend = (d: number, p: number, up: number, lift: number): [number, number] => {
+    const first = p * Math.PI * 0.55, last = p * Math.PI, a = Math.min(d, up), b = d - a, turn = b > 0 ? last : first
+    return [a * Math.cos(first) + b * Math.cos(last) - lift * Math.sin(turn), a * Math.sin(first) + b * Math.sin(last) + lift * Math.cos(turn)]
+  }
+  let shown = ''
+  return {
+    root,
+    /** How far each part is folded, 0 to 1: left, right, near, far. */
+    fold(p: number[], height: number) {
+      const key = p.join() + height.toFixed(3)
+      if (key === shown) return
+      shown = key
+      flat.forEach(([x, z], i) => {
+        let ax = Math.abs(x), y = 0, az = Math.abs(z)
+        if (ax > L / 2) { const [out, up] = bend(ax - L / 2, p[x < 0 ? 0 : 1], height, 0); ax = L / 2 + out; y = up + (x > 0 ? p[1] * 0.008 : 0) }
+        if (az > W / 2) { const q = p[z > 0 ? 2 : 3], [out, up] = bend(az - W / 2, q, height + (z > 0 ? 0.02 : 0.04), y * (1 - 0.95 * q)); az = W / 2 + out; y = up }
+        position.setXYZ(i, Math.sign(x) * ax, y, Math.sign(z) * az)
+      })
+      position.needsUpdate = true
+      geo.computeVertexNormals()
+    },
+  }
+}
+
+/** Hold to spoon rice, fold the short ends, then the long sides, then push the stick through. Three times over. */
+function wrap(host: StepHost): Step {
+  const s = t().wajid, root = new THREE.Group(), Y = 0.09, look = wajidLook.now()!
+  const plate = makeEnamelPlate(); plate.position.set(0, 0.04, -1.85)
+  const leaf = foldingLeaf(); leaf.root.position.y = Y
+  const rice = makePaintedWajid(look)
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.012, 0.56, 6), new THREE.MeshStandardMaterial({ color: '#9a5a2c', roughness: 0.6 }))
+  pin.rotation.x = Math.PI / 2; pin.castShadow = true
+  root.add(plate, leaf.root, rice, pin)
+
+  // left end, right end, near side, far side, stick
+  const paths: [number[], number[]][] = [[[-1.25, 0], [-0.25, 0]], [[1.25, 0], [0.25, 0]], [[0, 0.95], [0, -0.15]], [[0, -0.95], [0, 0.15]], [[0, 0.75], [0, -0.25]]]
+  const finished: { o: THREE.Object3D; to: THREE.Vector3 }[] = [], rest = new THREE.Vector3(0.58, 0.58, 0.58)
   const bar = gauge(s.rice, AMOUNT_GOOD)
   host.gauges.replaceChildren(bar.el); host.controls.replaceChildren()
 
@@ -179,10 +215,11 @@ function wrap(host: StepHost): Step {
     }
     scores.push(amountScore(amount) * 0.4 + (neat.reduce((x, y) => x + y, 0) / neat.length) * 0.6)
     if (amount > AMOUNT_GOOD[1]) full++
-    const o = make(), n = finished.length
-    o.scale.setScalar(1.9); o.position.set(0, 0.2, 0)
+    const n = finished.length, o = makePaintedParcel(look, n % 2 ? 'parcelB' : 'parcelA')
+    // It starts with the stick on top, then rolls over so the stick ends up underneath.
+    o.scale.setScalar(1.15); o.position.set(0, 0.3, 0); o.rotation.x = Math.PI
     root.add(o)
-    finished.push({ o, to: new THREE.Vector3((n - 1) * 0.42, 0.18, -1.85) })
+    finished.push({ o, to: new THREE.Vector3((n - 1) * 0.42, 0.17, -1.85) })
     if (finished.length === PARCELS) host.finish(scores.reduce((x, y) => x + y, 0) / PARCELS, full ? 'burst' : 'loose')
     amount = 0; neat = []; at = -1
   }
@@ -202,18 +239,16 @@ function wrap(host: StepHost): Step {
       swipe?.frame(dt, time)
       host.sound.update(0, 0, 0, time); host.sound.boil(0)
       const working = finished.length < PARCELS
-      leaf.visible = working
-      flaps.forEach((f, i) => {
-        const p = at > i ? 1 : at === i ? swipe!.progress : 0, a = p * Math.PI * 0.84
-        if (i < 2) f.rotation.x = i ? a : -a; else f.rotation.z = i === 2 ? -a : a
-      })
+      const fat = 0.45 + amount * 0.95, tall = 0.4 + Math.min(1, amount * 1.6) * 0.95
+      leaf.root.visible = working
+      leaf.fold([0, 1, 2, 3].map((i) => (at > i ? 1 : at === i ? swipe!.progress : 0)), 0.03 + 0.139 * tall)
       rice.visible = working && amount > 0.02
-      const fat = 0.45 + amount * 0.95
-      rice.scale.set(fat, 0.4 + Math.min(1, amount * 1.6) * 0.95, fat)
-      rice.position.set(0, Y + 0.09 * fat, 0)
+      rice.scale.set(0.59 * fat, 0.59 * tall, 0.59 * fat)
+      rice.position.set(0, Y + 0.008 + 0.07 * tall, 0)
       pin.visible = at === 4
-      if (at === 4) pin.position.set(-0.75 + swipe!.progress * 0.8, 0.36, 0.05)
-      for (const { o, to } of finished) { o.position.lerp(to, Math.min(1, dt * 5)); o.scale.lerp(new THREE.Vector3(1.05, 1.05, 1.05), Math.min(1, dt * 5)); o.rotation.y += (1.35 - o.rotation.y) * Math.min(1, dt * 5) }
+      if (at === 4) pin.position.set(0.03, Y + 0.1 + 0.139 * tall, 0.75 - swipe!.progress * 0.75)
+      const k = Math.min(1, dt * 5)
+      for (const { o, to } of finished) { o.position.lerp(to, k); o.scale.lerp(rest, k); o.rotation.x -= o.rotation.x * k; o.rotation.y += (1.35 - o.rotation.y) * k }
       bar.set(amount)
       if (swipe?.done) next()
     },
@@ -225,7 +260,7 @@ export const make: MakeDish = (host) => {
   return steppedDish<Rice>(host, {
     question: s.question,
     choices: [{ id: 'pulut', label: s.pulut }, { id: 'jawa', label: s.jawa }],
-    cover() { const plate = makeWajidPlate(); plate.scale.setScalar(1.75); plate.position.y = 0.04; return plate },
+    cover() { const plate = makePaintedWajidPlate(wajidLook.now()!); plate.scale.setScalar(1.75); plate.position.y = 0.04; return plate },
     steps: [{ name: s.steps[0], make: caramel }, { name: s.steps[1], make: coat }, { name: s.steps[2], make: wrap }],
     judge: (r) => verdict(r, s.steps, s.verdicts),
   })

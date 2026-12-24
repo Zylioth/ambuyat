@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { gelMaterial, grilledMaterial, type AmbuyatLook, type PanggangLook } from './look.ts'
+import { gelMaterial, grilledMaterial, type AmbuyatLook, type PanggangLook, type WajidLook } from './look.ts'
 
 // Placeholder shapes. Each function can be swapped for a Blender GLB later.
 export const BOWL_R = 1.5
@@ -207,10 +207,10 @@ const nyirikMap = () => canvasTexture(256, 128, (c) => {
   c.fillStyle = 'rgba(14,42,14,.6)'
   for (const x of [40, 196]) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 16, 0); c.lineTo(x - 8, 128); c.lineTo(x - 22, 128); c.fill() }
 })
-export const nyirik = () => std('#ffffff', 0.32, { map: nyirikMap(), side: THREE.DoubleSide })
+const nyirik = () => std('#ffffff', 0.32, { map: nyirikMap(), side: THREE.DoubleSide })
 
 /** Cooked wajid: sticky, amber and grainy. */
-export function makeWajidRice() {
+function makeWajidRice() {
   const grains = canvasTexture(256, 256, (c) => {
     c.fillStyle = '#6b2c08'; c.fillRect(0, 0, 256, 256)
     for (let i = 0; i < 1500; i++) {
@@ -224,7 +224,7 @@ export function makeWajidRice() {
 }
 
 /** Makes finished parcels: a box puffed up in the middle, pinched at the ends, with a seam. */
-export function parcelMaker() {
+function parcelMaker() {
   const body = new THREE.BoxGeometry(0.62, 0.17, 0.32, 14, 4, 8)
   const p = body.attributes.position
   for (let i = 0; i < p.count; i++) {
@@ -268,6 +268,42 @@ export function makeWajidPlate() {
   const rice = makeWajidRice()
   rice.position.set(0, 0.24, 0.36)
   g.add(sheet, rice)
+  return shadowed(g)
+}
+
+/** The wajid itself, with its middle at the origin. */
+export const makePaintedWajid = (look: WajidLook) =>
+  shadowed(new THREE.Mesh(look.shapes.wajid, std('#ffffff', 0.36, { map: look.rice, normalMap: look.grain, side: THREE.DoubleSide })))
+
+const parcelSkin = (look: WajidLook, part: 'parcelA' | 'parcelB') => std('#ffffff', 0.4, { map: look[part], side: THREE.DoubleSide })
+/** One wrapped parcel, lying along x. Its stick is on the underside. */
+export const makePaintedParcel = (look: WajidLook, part: 'parcelA' | 'parcelB') => shadowed(new THREE.Mesh(look.shapes[part], parcelSkin(look, part)))
+
+/** Blender's plate: seven parcels, and one opened to show the wajid. */
+export function makePaintedWajidPlate(look: WajidLook) {
+  const g = new THREE.Group(), food = new THREE.Group()
+  // x, height, z, turn, tilt and lean of each parcel, as in blender/build_wajid.py.
+  const piles = {
+    parcelA: [[-1, 0.186, -0.38, 60, 0, -0.1], [0.34, 0.151, -0.5, 99, 0, 0], [0.68, 0.391, -0.5, 108, 0.1, -0.05]],
+    parcelB: [[-0.36, 0.151, -0.5, 80, 0, 0], [0.99, 0.186, -0.38, 118, 0, 0.1], [-0.66, 0.391, -0.48, 52, 0.1, 0.05], [0, 0.391, -0.44, 84, 0.1, 0]],
+  }
+  const at = new THREE.Object3D()
+  for (const part of ['parcelA', 'parcelB'] as const) {
+    // Drawn in one go per colour, to stay quick on phones.
+    const pile = new THREE.InstancedMesh(look.shapes[part], parcelSkin(look, part), piles[part].length)
+    piles[part].forEach(([x, y, z, turn, tilt, lean], i) => {
+      at.position.set(x, y, z); at.rotation.set(lean, turn * Math.PI / 180, -tilt, 'YZX'); at.updateMatrix()
+      pile.setMatrixAt(i, at.matrix)
+    })
+    food.add(pile)
+  }
+  const sheet = new THREE.Mesh(look.shapes.open, std('#ffffff', 0.5, { map: look.open, side: THREE.DoubleSide }))
+  const rice = makePaintedWajid(look)
+  sheet.scale.y = 1.25; sheet.position.y = 0.02
+  rice.position.set(-0.02, 0.17, 0.822); rice.rotation.y = 5 * Math.PI / 180
+  food.add(sheet, rice)
+  food.scale.setScalar(0.525); food.position.y = 0.035
+  g.add(makeEnamelPlate(), food)
   return shadowed(g)
 }
 

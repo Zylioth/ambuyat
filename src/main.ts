@@ -2,12 +2,13 @@ import './style.css'
 import { registerSW } from 'virtual:pwa-register'
 import ambuyatReward from './assets/ambuyat/reward.webp'
 import panggangReward from './assets/panggang/reward.webp'
+import wajidReward from './assets/wajid/reward.webp'
 import { CHANNELS, Sound } from './audio.ts'
 import { another, clock, points } from './rules.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
-import { ambuyatLook, panggangLook } from './look.ts'
+import { ambuyatLook, panggangLook, wajidLook } from './look.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -15,7 +16,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 /** Dishes load only when opened. One without a loader shows as coming soon. */
 const DISHES: { id: DishId; load?: () => Promise<{ make: MakeDish }> }[] = [
   { id: 'ambuyat', load: () => Promise.all([import('./dishes/ambuyat/index.ts'), ambuyatLook.load()]).then(([dish]) => dish) },
-  { id: 'wajid', load: () => import('./dishes/wajid/index.ts') },
+  { id: 'wajid', load: () => Promise.all([import('./dishes/wajid/index.ts'), wajidLook.load()]).then(([dish]) => dish) },
   { id: 'panggang', load: () => Promise.all([import('./dishes/panggang/index.ts'), panggangLook.load()]).then(([dish]) => dish) },
 ]
 /** The scoldings that make sense for each dish. */
@@ -25,7 +26,7 @@ const SCOLDS: Record<DishId, Scold[]> = {
   panggang: ['bida', 'lului', 'palis'],
 }
 /** Blender's picture of the dish, shown for five stars. */
-const REWARD: Partial<Record<DishId, string>> = { ambuyat: ambuyatReward, panggang: panggangReward }
+const REWARD: Record<DishId, string> = { ambuyat: ambuyatReward, wajid: wajidReward, panggang: panggangReward }
 const saved = (key: string) => Number(store.get(key)) || 0
 const best = {
   get: (id: DishId) => saved(`${id}.best`),
@@ -273,7 +274,7 @@ function start() {
   }
   route()
   // The table shows plain food until Blender's arrives, and keeps it if it never does.
-  void Promise.allSettled([ambuyatLook.load(), panggangLook.load()]).then(() => { if (table) { table = makeHome(); kitchen.show(table.root, HOME) } })
+  void Promise.allSettled([ambuyatLook.load(), wajidLook.load(), panggangLook.load()]).then(() => { if (table) { table = makeHome(); kitchen.show(table.root, HOME) } })
   requestAnimationFrame(frame)
 }
 
