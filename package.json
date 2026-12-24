@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "node --test test/*.test.ts",
+    "visits": "wrangler d1 execute dapur-nenek --remote --command \"SELECT day, source, country, device, SUM(count) AS visitors, SUM(count * first) AS new FROM visits GROUP BY day, source, country, device ORDER BY day DESC, visitors DESC LIMIT 50\"",
     "deploy": "npm run build && npx --yes wrangler deploy"
   },
   "dependencies": {

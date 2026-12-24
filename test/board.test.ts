@@ -8,7 +8,7 @@ import { nameFault } from '../worker/names.ts'
 /** Stands in for Cloudflare's database, using the real table definitions. */
 function server() {
   const sql = new DatabaseSync(':memory:')
-  sql.exec(readFileSync(new URL('../worker/migrations/0001_leaderboard.sql', import.meta.url), 'utf8'))
+  for (const file of ['0001_leaderboard', '0002_visits']) sql.exec(readFileSync(new URL(`../worker/migrations/${file}.sql`, import.meta.url), 'utf8'))
   const prepare = (text: string, values: any[] = []): any => ({
     bind: (...v: any[]) => prepare(text, v),
     first: async () => sql.prepare(text).get(...values) ?? null,
@@ -22,7 +22,7 @@ function server() {
   }
   const board = async (dish: string, when: string, now: number, key = '') => (await (await api(new Request(`https://x/api/board?dish=${dish}&when=${when}`, { headers: { 'x-key': key } }), env, now)).json() as any).rows
   const cook = async (key: string, dish: string, quality: number, seconds: number, now: number) => post('score', { key, run: (await post('run', { dish }, now)).run, quality, seconds }, now + seconds * 1000)
-  return { post, board, cook }
+  return { post, board, cook, sql, env }
 }
 const MON = Date.UTC(2026, 11, 20, 16) // Monday 21 December, midnight in Brunei
 
@@ -74,4 +74,14 @@ test('nicknames are unique, polite and can be changed', async () => {
   for (const bad of ['fuck', 'F u c k', 'sh1t', 'fuuuck', 'Pukimak', 'si babi', 'Nenek']) assert.equal(nameFault(bad), 'rude', bad)
   for (const ok of ['Spesial', 'Grape', 'Ak. Ali', 'Nur-Ain', "Sya'ban", 'Cassie', 'Butterfly', 'محمد']) assert.equal(nameFault(ok), undefined, ok)
   assert.equal(nameFault('a'), 'length'); assert.equal(nameFault('<b>hi</b>'), 'letters'); assert.equal(nameFault('123'), 'letters')
+})
+
+test('visits are kept as daily totals with nothing personal', async () => {
+  const s = server(), visit = async (body: object, agent: string, country: string, now: number) => (await api(new Request('https://x/api/visit', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'user-agent': agent, 'cf-ipcountry': country } }), s.env, now)).status
+  await visit({ from: 'l.threads.com', first: true }, 'Mozilla (iPhone; CPU)', 'BN', MON)
+  await visit({ from: 'threads', first: true }, 'Mozilla (iPhone; CPU)', 'BN', MON)
+  await visit({ from: '<script>', first: 'x' }, 'Mozilla (Linux; Android 14)', 'nonsense', MON - 1)
+  assert.equal(await visit({}, 'Mozilla (Windows)', 'MY', MON), 200)
+  assert.deepEqual(s.sql.prepare('SELECT * FROM visits ORDER BY day, source').all().map((r) => Object.values(r)), [
+    ['2026-12-20', 'other', '??', 'android', 0, 1], ['2026-12-21', 'direct', 'MY', 'computer', 0, 1], ['2026-12-21', 'threads', 'BN', 'iphone', 1, 2]])
 })

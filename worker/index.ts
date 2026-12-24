@@ -17,6 +17,14 @@ const DAY = 864e5
 /** Weeks start on Monday at midnight in Brunei. */
 export const weekOf = (now: number) => Math.floor((Math.floor((now + 8 * 36e5) / DAY) + 3) / 7)
 
+/** Where a visitor came from: the "from" tag on a shared link, or else the site they were on. */
+const SOURCES = ['threads', 'instagram', 'facebook', 'whatsapp', 'discord', 'tiktok', 'reddit', 'telegram', 'google', 'poster', 'video', 'share']
+function sourceOf(from: unknown) {
+  if (typeof from !== 'string' || !from) return 'direct'
+  return SOURCES.find((s) => from.toLowerCase().includes(s)) ?? 'other'
+}
+const deviceOf = (agent: string) => /iPhone|iPad/.test(agent) ? 'iphone' : /Android/.test(agent) ? 'android' : 'computer'
+
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 const refuse = (error: string, status = 400) => reply({ error }, status)
 async function idOf(key: unknown) {
@@ -53,6 +61,12 @@ export async function api(req: Request, env: Env, now = Date.now()): Promise<Res
   let body: Record<string, unknown>
   try { body = Object(JSON.parse(text)) } catch { return refuse('json') }
 
+  if (path === '/api/visit') {
+    const place = req.headers.get('cf-ipcountry') ?? '', day = new Date(now + 8 * 36e5).toISOString().slice(0, 10)
+    await db.prepare('INSERT INTO visits (day, source, country, device, first, count) VALUES (?, ?, ?, ?, ?, 1) ON CONFLICT DO UPDATE SET count = count + 1')
+      .bind(day, sourceOf(body.from), /^[A-Z]{2}$/.test(place) ? place : '??', deviceOf(req.headers.get('user-agent') ?? ''), body.first === true ? 1 : 0).run()
+    return reply({ ok: true })
+  }
   if (path === '/api/run') {
     if (!isDish(body.dish)) return refuse('dish')
     const run = crypto.randomUUID()

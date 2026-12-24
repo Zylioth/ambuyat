@@ -37,6 +37,7 @@ npm run dev
 |---|---|
 | `npm test` | Checks the cooking and scoring rules |
 | `npm run build` | Builds the game into `dist` |
+| `npm run visits` | Shows how many people opened the game each day (needs access to the account) |
 | `npm run deploy` | Builds it and puts it live on Cloudflare (needs access to the account) |
 
 ## Where things are

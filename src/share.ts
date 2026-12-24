@@ -108,7 +108,7 @@ export function setUpShare() {
       const blob = await poster(r)
       if (mine !== asked) return
       file = new File([blob], `dapur-nenek-${r.dish}-${r.score}.jpg`, { type: 'image/jpeg' })
-      words = s.ui.shareText.replace('{dish}', s.dishes[r.dish]).replace('{n}', String(r.score)) + ` ${SITE}#${r.dish}`
+      words = s.ui.shareText.replace('{dish}', s.dishes[r.dish]).replace('{n}', String(r.score)) + ` ${SITE}?from=share#${r.dish}`
       img.src = save.href = URL.createObjectURL(blob); img.alt = words; save.download = file.name
       note.hidden = true; img.hidden = save.hidden = false
       send.hidden = !navigator.canShare?.({ files: [file] })

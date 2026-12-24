@@ -13,6 +13,7 @@ import { COOKING, Kitchen } from './kitchen.ts'
 import { usePlate } from './models.ts'
 import { ambuyatLook, panggangLook, wajidLook } from './look.ts'
 import { setUpShare, type Shared } from './share.ts'
+import { countVisit } from './visit.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -223,7 +224,7 @@ function start() {
   $('keep').addEventListener('click', () => fresh.close())
   $('erase').addEventListener('click', () => { best.clear(); fresh.close(); showTable('start') })
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
-  setUpBoard(); setUpBadges()
+  setUpBoard(); setUpBadges(); countVisit()
   const share = setUpShare()
   let shared: Shared | undefined
   $('openShare').addEventListener('click', () => { if (shared) void share(shared) })
