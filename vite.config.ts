@@ -1,10 +1,10 @@
 import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { NAME, SHORT_NAME } from './src/config.ts'
+import { NAME, SHORT_NAME, SITE } from './src/config.ts'
 
 const names: Plugin = {
   name: 'game-name',
-  transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%SHORT_NAME%', SHORT_NAME).replaceAll('%NAME%', NAME) },
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%SHORT_NAME%', SHORT_NAME).replaceAll('%NAME%', NAME).replaceAll('%SITE%', SITE) },
 }
 
 /** Folds the script and styles into index.html, for hosts that take a single page. */
@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     define: { 'import.meta.env.VITE_EMBED': JSON.stringify(embed) },
-    build: { outDir: embed ? 'dist-embed' : 'dist', assetsInlineLimit: 100_000, chunkSizeWarningLimit: 900, copyPublicDir: !embed, rolldownOptions: embed ? { output: { codeSplitting: false } } : {} },
+    build: { outDir: embed ? 'dist-embed' : 'dist', assetsInlineLimit: embed ? 5_000_000 : 60_000, chunkSizeWarningLimit: 900, copyPublicDir: !embed, rolldownOptions: embed ? { output: { codeSplitting: false } } : {} },
     server: { host: true, port: 5173, strictPort: true },
     plugins: [
       names,
@@ -42,14 +42,14 @@ export default defineConfig(({ mode }) => {
         disable: embed,
         registerType: 'prompt',
         includeAssets: ['icon-192.png'],
-        workbox: { globPatterns: ['**/*.{js,css,html,png,woff2}'] },
+        workbox: { globPatterns: ['**/*.{js,css,html,png,webp,woff2,mp3}'] },
         manifest: {
           name: NAME, short_name: SHORT_NAME, description: "Cook Bruneian dishes in nenek's kitchen.",
           display: 'standalone', orientation: 'portrait', background_color: '#0d4a50', theme_color: '#0d4a50',
           icons: [
             { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-            { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: 'icon-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
       }),

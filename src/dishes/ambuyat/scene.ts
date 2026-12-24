@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { Kitchen } from '../../kitchen.ts'
 import { bowlRadiusAt, makeBowl, makeKettle, makeSides, makeSpoon, softDot } from '../../models.ts'
+import { Stirrer } from '../../stirrer.ts'
 import { GooSurface, Strand } from './goo.ts'
 import { KETTLE_CAPACITY, thickness, type Goo } from './sim.ts'
 
@@ -18,9 +19,7 @@ export class AmbuyatScene {
   private blob: THREE.Mesh
   private steam: THREE.Sprite[] = []
   private drops: { mesh: THREE.Mesh; v: THREE.Vector3 }[] = []
-  private pos = new THREE.Vector2(0.35, 0.3)
-  private vel = new THREE.Vector2()
-  private target = new THREE.Vector2(0.35, 0.3)
+  readonly stir = new Stirrer()
   private level = levelFor(0)
   private pourShown = 0
   private liftTime = -1
@@ -50,40 +49,18 @@ export class AmbuyatScene {
   }
 
   /** Point the spoon at a screen position. */
-  aim(x: number, y: number) {
-    const hit = this.kitchen.pointAt(x, y, this.level)
-    if (!hit) return
-    const r = bowlRadiusAt(this.level)
-    this.target.set(hit.x / r, hit.z / r).clampLength(0, 0.76)
-  }
+  aim(x: number, y: number) { this.stir.aim(this.kitchen.pointAt(x, y, this.level), bowlRadiusAt(this.level)) }
 
-  /** Keyboard stirring: walk the spoon round the bowl. */
-  turn(radians: number) {
-    const a = this.target.angle() + radians
-    this.target.set(Math.cos(a), Math.sin(a)).multiplyScalar(0.55)
-  }
+  moveSpoon(dt: number, thick: number) { if (this.liftTime >= 0) this.stir.rest(dt); else this.stir.move(dt, thick) }
 
-  /** Returns the spoon's speed in bowl units a second. */
-  moveSpoon(dt: number, thick: number) {
-    if (this.liftTime >= 0) { this.vel.multiplyScalar(Math.exp(-dt * 6)); return 0 }
-    // Thick goo drags on the spoon, so it trails the finger more.
-    const k = 420 - thick * 330
-    const c = 2 * Math.sqrt(k) * (0.85 + thick * 0.35)
-    this.vel.x += ((this.target.x - this.pos.x) * k - this.vel.x * c) * dt
-    this.vel.y += ((this.target.y - this.pos.y) * k - this.vel.y * c) * dt
-    this.pos.addScaledVector(this.vel, dt)
-    if (this.pos.length() > 0.8) this.pos.setLength(0.8)
-    return this.vel.length()
-  }
-
-  lift() { this.liftTime = 0; this.pos.lerp(new THREE.Vector2(0, 0), 0.35) }
+  lift() { this.liftTime = 0; this.stir.pos.lerp(new THREE.Vector2(0, 0), 0.35) }
 
   reset() {
     this.liftTime = -1
     this.blob.visible = false
     for (const s of this.strands) s.mesh.visible = false
     for (const d of this.drops) d.mesh.visible = false
-    this.vel.set(0, 0)
+    this.stir.vel.set(0, 0)
     this.goo.reset()
   }
 
@@ -101,14 +78,13 @@ export class AmbuyatScene {
     const flowing = this.pourShown > 0.02
     this.goo.update(dt, {
       radius: R, level: this.level, thick, cook: g.cook, lumps: g.lumps,
-      sx: this.pos.x, sz: this.pos.y, vx: this.vel.x, vz: this.vel.y,
+      sx: this.stir.pos.x, sz: this.stir.pos.y, vx: this.stir.vel.x, vz: this.stir.vel.y,
       dip: 1 - Math.min(1, up * 4), pour: flowing ? this.pourShown : 0, px: POUR_AT.x, pz: POUR_AT.y,
     })
 
-    const x = this.pos.x * R, z = this.pos.y * R
+    const x = this.stir.pos.x * R, z = this.stir.pos.y * R
     const tipY = this.level - 0.2 + up * 1.75
-    this.spoon.position.set(x, tipY, z)
-    this.spoon.rotation.set(-0.12 + this.vel.y * 0.03, Math.atan2(this.vel.x, this.vel.y) * 0.15, -0.42 - this.vel.x * 0.03)
+    this.stir.pose(this.spoon, R, tipY)
 
     this.kettle.position.set(POUR_AT.x * R - 0.05, 2.35, POUR_AT.y * R)
     this.kettle.rotation.z = -0.05 - this.pourShown * 0.5
@@ -164,6 +140,6 @@ export class AmbuyatScene {
     if (!d) return
     d.mesh.visible = true
     d.mesh.position.set(x, this.level + 0.1, z)
-    d.v.set(this.vel.x * 0.35 + (Math.random() - 0.5) * 2, 2.6 + Math.random() * 1.6, this.vel.y * 0.35 + (Math.random() - 0.5) * 2)
+    d.v.set(this.stir.vel.x * 0.35 + (Math.random() - 0.5) * 2, 2.6 + Math.random() * 1.6, this.stir.vel.y * 0.35 + (Math.random() - 0.5) * 2)
   }
 }

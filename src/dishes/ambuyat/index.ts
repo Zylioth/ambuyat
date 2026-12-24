@@ -1,93 +1,55 @@
 import type { MakeDish } from '../../dish.ts'
+import { button, gauge, slider } from '../../hud.ts'
 import { t } from '../../text.ts'
 import { AmbuyatScene } from './scene.ts'
 import { HEAT_GOOD, KETTLE_CAPACITY, WATER_GOOD, hint, newGoo, score, step, thickness } from './sim.ts'
 
-const heatPct = (v: number) => ((Math.min(95, Math.max(28, v)) - 28) / 67) * 100
-const waterPct = (v: number) => (v / KETTLE_CAPACITY) * 100
-
-function gauge(good: readonly [number, number], pct: (v: number) => number) {
-  const el = document.createElement('div')
-  el.className = 'gauge'
-  el.innerHTML = '<span></span><div class="track"><i class="good"></i><b></b></div>'
-  const label = el.querySelector('span')!, zone = el.querySelector<HTMLElement>('.good')!, needle = el.querySelector<HTMLElement>('b')!
-  zone.style.left = `${pct(good[0])}%`
-  zone.style.width = `${pct(good[1]) - pct(good[0])}%`
-  let shown = -1
-  return { el, label, set(v: number) { const p = Math.round(pct(v) * 2) / 2; if (p !== shown) needle.style.left = `${shown = p}%` } }
-}
+const heatAt = (v: number) => (v - 28) / 67
+const waterAt = (v: number) => v / KETTLE_CAPACITY
 
 export const make: MakeDish = ({ kitchen, sound, gauges, controls, begin }) => {
-  const scene = new AmbuyatScene(kitchen)
-  const heat = gauge(HEAT_GOOD, heatPct), water = gauge(WATER_GOOD, waterPct)
-  gauges.replaceChildren(heat.el, water.el)
-  controls.innerHTML = `<label for="pour"><span></span><output id="pourText" for="pour"></output></label>
-    <input id="pour" type="range" min="0" max="100" step="5" value="0">
-    <button id="lift" type="button" class="main" disabled></button>`
-  const slider = controls.querySelector<HTMLInputElement>('#pour')!, lift = controls.querySelector<HTMLButtonElement>('#lift')!
-  const pourLabel = controls.querySelector('label span')!, pourText = controls.querySelector('output')!
-
+  const s = t().ambuyat
+  const scene = new AmbuyatScene(kitchen), stir = scene.stir
   let goo = newGoo()
   let phase: 'cook' | 'lift' | 'done' | 'scored' = 'cook'
-  let started = false, speed = 0, turning = 0, buzz = 0
+  let started = false, turning = 0, buzz = 0
 
-  const pour = () => (phase === 'cook' && goo.water < KETTLE_CAPACITY ? Number(slider.value) / 100 : 0)
+  const heat = gauge(s.heat, [heatAt(HEAT_GOOD[0]), heatAt(HEAT_GOOD[1])]), water = gauge(s.water, [waterAt(WATER_GOOD[0]), waterAt(WATER_GOOD[1])])
   const start = () => { started = true; begin() }
-  const showPour = () => {
-    const v = Number(slider.value)
-    const label = t().ambuyat.pourLevels[v === 0 ? 0 : v < 35 ? 1 : v < 80 ? 2 : 3]
-    slider.style.setProperty('--v', `${v}%`)
-    slider.setAttribute('aria-valuetext', label)
-    pourText.textContent = label
-  }
-  const relabel = () => {
-    const s = t().ambuyat
-    heat.label.textContent = s.heat; water.label.textContent = s.water
-    pourLabel.textContent = s.pour; lift.textContent = s.lift
-    showPour()
-  }
-
-  slider.addEventListener('input', () => { start(); showPour() })
-  lift.addEventListener('click', () => {
-    phase = 'lift'; slider.value = '0'; slider.disabled = true
-    showPour(); scene.lift(); sound.plop()
-  })
-  relabel()
+  const tap = slider(s.pour, t().ui.levels, start)
+  const lift = button(s.lift, () => { phase = 'lift'; tap.set(0); tap.input.disabled = true; scene.lift(); sound.plop() })
+  const pour = () => (phase === 'cook' && goo.water < KETTLE_CAPACITY ? tap.value : 0)
+  gauges.replaceChildren(heat.el, water.el)
+  controls.replaceChildren(tap.el, lift.el)
 
   return {
     root: scene.root,
-    relabel,
-    touch(x, y, down) { if (down) start(); scene.aim(x, y) },
-    key(direction) { if (direction) start(); turning = direction },
-    hint: () => t().ambuyat.hints[hint(goo, pour(), speed)],
+    label: () => s.stage,
+    touch(x, y, phase) { if (phase === 'down') start(); if (phase !== 'up') scene.aim(x, y) },
+    key(key) { if (key) start(); turning = key === 'right' ? 1 : key === 'left' ? -1 : 0 },
+    hint: () => s.hints[hint(goo, pour(), stir.speed)],
     frame(dt, time) {
-      if (turning) scene.turn(turning * 7 * dt)
-      const thick = thickness(goo)
-      let v = 0
-      for (let i = 0; i < 4; i++) v += scene.moveSpoon(dt / 4, thick) / 4
-      // 3.2 bowl-units a second is about one comfortable turn.
-      speed += (v / 3.2 - speed) * Math.min(1, dt * 7)
-      const cooking = phase === 'cook'
-      if (cooking && started) step(goo, dt, pour(), speed)
-      if (cooking && thick > 0.5 && speed > 0.3 && (buzz += dt) > 0.28) { buzz = 0; navigator.vibrate?.(8) }
-      sound.update(pour(), cooking ? speed : 0, thick, time)
-      const settled = scene.update(dt, time, goo, pour(), cooking && speed > 2.2)
+      if (turning) stir.turn(turning * 7 * dt)
+      const thick = thickness(goo), cooking = phase === 'cook'
+      scene.moveSpoon(dt, thick)
+      if (cooking && started) step(goo, dt, pour(), stir.speed)
+      if (cooking && thick > 0.5 && stir.speed > 0.3 && (buzz += dt) > 0.28) { buzz = 0; navigator.vibrate?.(8) }
+      sound.update(pour(), cooking ? stir.speed : 0, thick, time)
+      const settled = scene.update(dt, time, goo, pour(), cooking && stir.speed > 2.2)
       if (phase === 'lift' && settled) phase = 'done'
-      heat.set(goo.temp); water.set(goo.water)
-      const locked = !cooking || goo.water < 0.3
-      if (lift.disabled !== locked) lift.disabled = locked
+      heat.set(heatAt(goo.temp)); water.set(waterAt(goo.water))
+      lift.enable(cooking && goo.water >= 0.3)
     },
     result() {
       if (phase !== 'done') return null
       phase = 'scored'
-      const s = score(goo), [title, nenek] = t().ambuyat.verdicts[s.verdict]
-      return { stars: s.total, title, nenek, parts: [[t().ambuyat.texture, s.texture], [t().ambuyat.smooth, s.smooth]] }
+      const r = score(goo), [title, nenek] = s.verdicts[r.verdict]
+      return { stars: r.total, title, nenek, parts: [[s.texture, r.texture], [s.smooth, r.smooth]] }
     },
     reset() {
-      goo = newGoo(); phase = 'cook'; started = false; speed = 0; turning = 0
-      slider.value = '0'; slider.disabled = false
-      showPour(); scene.reset()
+      goo = newGoo(); phase = 'cook'; started = false; turning = 0
+      tap.set(0); tap.input.disabled = false; scene.reset()
     },
-    dispose() { sound.update(0, 0, 0, 0); gauges.replaceChildren(); controls.replaceChildren() },
+    dispose() { sound.quiet(); gauges.replaceChildren(); controls.replaceChildren() },
   }
 }

@@ -1,7 +1,7 @@
 import './style.css'
 import { registerSW } from 'virtual:pwa-register'
 import { Sound } from './audio.ts'
-import type { Dish, MakeDish } from './dish.ts'
+import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
 import { lang, setLang, store, t, type DishId } from './text.ts'
@@ -11,31 +11,23 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 /** Dishes load only when opened. One without a loader shows as coming soon. */
 const DISHES: { id: DishId; load?: () => Promise<{ make: MakeDish }> }[] = [
   { id: 'ambuyat', load: () => import('./dishes/ambuyat/index.ts') },
-  { id: 'wajid' },
-  { id: 'panggang' },
+  { id: 'wajid', load: () => import('./dishes/wajid/index.ts') },
+  { id: 'panggang', load: () => import('./dishes/panggang/index.ts') },
 ]
 const best = {
   get: (id: DishId) => Number(store.get(`${id}.best`)) || 0,
   set: (id: DishId, stars: number) => { if (stars > best.get(id)) store.set(`${id}.best`, String(stars)) },
 }
+const KEYS: Record<string, Key> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'enter', ' ': 'enter' }
 const starText = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
 const starLabel = (n: number) => t().ui.stars.replace('{n}', String(n))
-
-const HOUSES: [number, number, number, string, string][] = [
-  [18, 150, 1, '#c9563c', '#7b3a2a'], [76, 156, 0.8, '#e8c274', '#5f7f78'], [128, 151, 0.95, '#3f8f8c', '#7b3a2a'],
-  [196, 158, 0.75, '#d98d4f', '#4b5f5a'], [330, 152, 0.95, '#e8c274', '#7b3a2a'],
-]
-$('houses').innerHTML = HOUSES.map(([x, y, s, wall, roof]) => `<g transform="translate(${x} ${y}) scale(${s})">
-  <path d="M6 26v26M22 26v26M38 26v26M50 26v26" stroke="#4a3322" stroke-width="3"/>
-  <rect x="4" y="4" width="48" height="24" fill="${wall}"/><path d="M-2 6L14-12h30L58 6z" fill="${roof}"/>
-  <rect x="12" y="11" width="9" height="9" fill="#fff0c0"/><rect x="31" y="9" width="11" height="19" fill="#4a3322"/>
-  <rect x="-4" y="27" width="64" height="4" fill="#4a3322"/></g>`).join('')
 
 function start() {
   const stage = $<HTMLCanvasElement>('stage'), result = $<HTMLDialogElement>('result')
   const sound = new Sound()
   let dirty = true
   const kitchen = new Kitchen(stage, () => { dirty = true })
+  if (import.meta.env.DEV) Object.assign(window, { kitchen })
 
   let dish: Dish | null = null, open: DishId | null = null
   let table: ReturnType<typeof makeHome> | null = null
@@ -44,7 +36,7 @@ function start() {
   function relabel() {
     const s = t()
     document.documentElement.lang = lang
-    for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = s.ui[el.dataset.t as keyof typeof s.ui]
+    for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = String(s.ui[el.dataset.t as keyof typeof s.ui])
     $('title').textContent = s.home.title
     $('lang').textContent = lang === 'en' ? 'Bahasa Melayu' : 'English'
     $('lang').lang = lang === 'en' ? 'ms' : 'en'
@@ -56,8 +48,6 @@ function start() {
       note.classList.toggle('stars', !!load && stars > 0)
       if (load && stars) note.setAttribute('aria-label', `${s.home.best}: ${starLabel(stars)}`); else note.removeAttribute('aria-label')
     }
-    if (open) stage.setAttribute('aria-label', s.ambuyat.stage)
-    dish?.relabel()
     hintShown = ''
   }
 
@@ -108,21 +98,25 @@ function start() {
   $('dishes').innerHTML = DISHES.map(({ id, load }) => `<button id="dish-${id}" type="button"${load ? '' : ' disabled'}><b></b><small></small></button>`).join('')
   for (const { id } of DISHES) $(`dish-${id}`).addEventListener('click', () => { location.hash = id })
 
+  document.addEventListener('pointerdown', () => sound.start())
+
   let held = false
   stage.addEventListener('pointerdown', (e) => {
-    if (dish) { held = true; try { stage.setPointerCapture(e.pointerId) } catch { /* pointer already lifted */ } dish.touch(e.clientX, e.clientY, true) }
+    if (dish) { held = true; try { stage.setPointerCapture(e.pointerId) } catch { /* pointer already lifted */ } dish.touch(e.clientX, e.clientY, 'down') }
   })
-  stage.addEventListener('pointermove', (e) => { if (held && dish) dish.touch(e.clientX, e.clientY, false) })
-  for (const type of ['pointerup', 'pointercancel'] as const) stage.addEventListener(type, () => { held = false })
+  stage.addEventListener('pointermove', (e) => { if (held && dish) dish.touch(e.clientX, e.clientY, 'move') })
+  for (const type of ['pointerup', 'pointercancel'] as const) stage.addEventListener(type, (e) => { if (held) dish?.touch(e.clientX, e.clientY, 'up'); held = false })
   stage.addEventListener('click', (e) => {
     const id = table && (kitchen.pick(e.clientX, e.clientY, table.dishes)?.userData.dish as DishId | undefined)
     if (id && DISHES.find((d) => d.id === id)?.load) location.hash = id
   })
   stage.addEventListener('keydown', (e) => {
-    const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
-    if (dir && dish) { e.preventDefault(); dish.key(dir) }
+    const key = KEYS[e.key]
+    if (!key || !dish) return
+    e.preventDefault()
+    if (!e.repeat) dish.key(key)
   })
-  for (const type of ['keyup', 'blur'] as const) stage.addEventListener(type, () => dish?.key(0))
+  for (const type of ['keyup', 'blur'] as const) stage.addEventListener(type, () => dish?.key(null))
 
   $('again').addEventListener('click', () => result.close())
   $('toMenu').addEventListener('click', () => { location.hash = '' })
@@ -139,7 +133,7 @@ function start() {
     $('stars').textContent = starText(r.stars)
     $('stars').setAttribute('aria-label', starLabel(r.stars))
     $('verdict').textContent = r.title
-    $('comment').textContent = `Nenek: "${r.nenek}"`
+    $('comment').textContent = r.nenek
     $('parts').replaceChildren(...[...r.parts, [t().ui.best, best.get(open)] as [string, number]].map(([label, n]) => {
       const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
       dt.textContent = label; dd.textContent = `${n}/5`
@@ -171,7 +165,7 @@ function start() {
     showResult()
     hintAge += dt
     const line = dish.hint()
-    if (!result.open && line !== hintShown && (hintAge > 0.9 || !hintShown)) { $('hint').textContent = hintShown = line; hintAge = 0 }
+    if (!result.open && line !== hintShown && (hintAge > 0.9 || !hintShown)) { $('hint').textContent = hintShown = line; hintAge = 0; stage.setAttribute('aria-label', dish.label()) }
   }
   route()
   requestAnimationFrame(frame)

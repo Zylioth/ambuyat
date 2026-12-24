@@ -6,14 +6,22 @@ export type DishId = 'ambuyat' | 'wajid' | 'panggang'
 type Text = {
   home: { title: string; best: string; notYet: string; soon: string }
   dishes: Record<DishId, string>
-  ui: Record<'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'best' | 'update' | 'ios' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string>
+  ui: Record<'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'best' | 'update' | 'ios' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
   ambuyat: {
     heat: string; water: string; pour: string; lift: string; texture: string; smooth: string; stage: string
-    pourLevels: [string, string, string, string]
     hints: Record<Hint, string>
     verdicts: Record<Verdict, [title: string, nenek: string]>
   }
+  wajid: Recipe & Record<'pulut' | 'jawa' | 'heat' | 'colour' | 'flame' | 'addRice' | 'coated' | 'wrap' | 'rice', string> & {
+    hints: Record<'flame' | 'tooHot' | 'tooCool' | 'dark' | 'brown' | 'stir' | 'cook' | 'fold' | 'stiff' | 'coated' | 'rice' | 'riceFull' | 'foldLeaf' | 'pin', string>
+    verdicts: Record<'burnt' | 'pale' | 'patchy' | 'burst' | 'loose' | 'good' | 'perfect', [string, string]>
+  }
+  panggang: Recipe & Record<'udang' | 'daging' | 'soft' | 'scorch' | 'leafDone' | 'filling' | 'coals' | 'char' | 'fan' | 'serveAll', string> & {
+    hints: Record<'leaf' | 'leafHot' | 'leafReady' | 'fill' | 'fillFull' | 'roll' | 'pin' | 'grill' | 'turn' | 'serve' | 'burning' | 'fan', string>
+    verdicts: Record<'torn' | 'scorched' | 'leaky' | 'loose' | 'burnt' | 'raw' | 'good' | 'perfect', [string, string]>
+  }
 }
+type Recipe = { question: string; steps: [string, string, string]; stages: [string, string, string] }
 
 const en: Text = {
   home: { title: 'What are we cooking today?', best: 'Best', notYet: 'Not cooked yet', soon: 'Coming soon' },
@@ -25,12 +33,11 @@ const en: Text = {
     loading: 'Loading',
     noWebgl: 'This browser could not start 3D. Try the latest Chrome or Safari.',
     noDish: 'Could not load this dish. Check your internet and try again.',
-    stars: '{n} out of 5 stars',
+    stars: '{n} out of 5 stars', levels: ['Off', 'Low', 'Medium', 'High'],
   },
   ambuyat: {
     heat: 'Heat', water: 'Water', pour: 'Pour hot water', lift: 'Lift the spoon', texture: 'Texture', smooth: 'Smoothness',
     stage: 'Bowl of ambulung. Drag in circles to stir, or hold the left or right arrow key.',
-    pourLevels: ['Off', 'Trickle', 'Steady', 'Fast'],
     hints: {
       start: 'Slide to pour, then stir in circles.',
       stir: 'Keep stirring, or it goes lumpy.',
@@ -51,6 +58,41 @@ const en: Text = {
       perfect: ['Just right', 'Clear, smooth, stretchy. Who taught you? Me, of course.'],
     },
   },
+  wajid: {
+    question: 'Which rice?', pulut: 'Beras pulut: big grains', jawa: 'Beras Jawa: fine grains',
+    steps: ['Caramel', 'Fold', 'Wrap'],
+    stages: ['Wok of coconut milk and sugar. Drag in circles, or hold the left or right arrow key.', 'Wok of rice. Drag to fold it, or hold the left or right arrow key.', 'Nyirik leaf. Hold to add rice and swipe to fold, or use Enter.'],
+    heat: 'Heat', colour: 'Colour', flame: 'Flame', addRice: 'Add the rice', coated: 'Coated', wrap: 'Start wrapping', rice: 'Rice',
+    hints: {
+      flame: 'Turn up the flame and stir.', tooHot: 'Too hot! Lower the flame.', tooCool: 'Turn the flame up a little.',
+      dark: 'Getting too dark. Add the rice!', brown: 'Lovely brown. Add the rice.', stir: 'Keep stirring or it will burn.', cook: 'Stir until it turns brown.',
+      fold: 'Fold until no white rice is left.', stiff: 'It is getting stiff. Keep folding!', coated: 'All coated. Time to wrap.',
+      rice: 'Wajid {n} of 3: hold to add rice.', riceFull: 'Too much! Let go.', foldLeaf: 'Swipe along the dots to fold.', pin: 'Swipe to push the pin through.',
+    },
+    verdicts: {
+      burnt: ['Burnt caramel', 'I smelled that from the jetty.'], pale: ['Too pale', 'This wajid looks unwell. More time on the fire.'],
+      patchy: ['White patches', 'Half wajid, half plain rice. Very modern.'], burst: ['Too full', 'The leaf is wearing its belt on the last hole.'],
+      loose: ['Loose wrapping', 'Pick it up slowly. No, slower.'], good: ['Good wajid', 'Good. Hide some before your uncle comes.'],
+      perfect: ['Straight from Temburong', 'Sweet, shiny, tidy. Take the boat and sell these.'],
+    },
+  },
+  panggang: {
+    question: 'Which filling?', udang: 'Udang: dried shrimp', daging: 'Daging: spiced beef',
+    steps: ['Leaf', 'Roll', 'Grill'],
+    stages: ['Banana leaf over a flame. Drag left and right, or use the arrow keys.', 'Rice on a banana leaf. Hold to add filling and swipe up to roll, or use Enter.', 'Five rolls on a grill. Left and right choose, Enter turns, Down serves, Up fans.'],
+    soft: 'Softness', scorch: 'Scorched', leafDone: 'Leaf is ready', filling: 'Filling', coals: 'Charcoal', char: 'Char', fan: 'Fan the coals', serveAll: 'Serve all',
+    hints: {
+      leaf: 'Slide the whole leaf over the flame.', leafHot: 'Careful, it is scorching!', leafReady: 'Soft and shiny. Leaf is ready.',
+      fill: 'Hold to add the filling.', fillFull: 'Too much! Let go.', roll: 'Swipe up to roll it.', pin: 'Tap both ends to pin.',
+      grill: 'Wait for the grill marks.', turn: 'Tap a roll to turn it.', serve: 'Drag the ready ones to the plate.', burning: 'One is burning! Move it.', fan: 'Coals are dying. Fan them!',
+    },
+    verdicts: {
+      torn: ['Torn leaf', 'You were in a hurry with the leaf. It noticed.'], scorched: ['Scorched leaf', 'Soften the leaf, not cremate it.'],
+      leaky: ['Filling everywhere', 'The filling is outside. Interesting.'], loose: ['Loose roll', 'It is unrolling to say hello.'],
+      burnt: ['Burnt', 'Good charcoal. Where is the pulut panggang?'], raw: ['Needs more fire', 'Pulut, yes. Panggang, not yet.'],
+      good: ['Good panggang', 'Not bad. The neighbours are already at the door.'], perfect: ['Grilled just right', 'Smoky outside, soft inside. I will take five.'],
+    },
+  },
 }
 
 // Brunei Malay: standard Malay as used in Brunei, kept short. Common English app words stay in English.
@@ -64,12 +106,11 @@ const ms: Text = {
     loading: 'Loading',
     noWebgl: 'Browser ini tidak dapat membuka 3D. Gunakan Chrome atau Safari yang terbaru.',
     noDish: 'Tiada internet. Cuba lagi sebentar.',
-    stars: '{n} daripada 5 bintang',
+    stars: '{n} daripada 5 bintang', levels: ['Tutup', 'Sikit', 'Sederhana', 'Kuat'],
   },
   ambuyat: {
     heat: 'Panas', water: 'Air', pour: 'Tuang air panas', lift: 'Angkat sudu', texture: 'Pekat', smooth: 'Licin',
     stage: 'Mangkuk ambulung. Pusingkan jari untuk mengacau, atau tekan anak panah kiri atau kanan.',
-    pourLevels: ['Tutup', 'Sikit', 'Sederhana', 'Laju'],
     hints: {
       start: 'Tuang air panas, kemudian kacau.',
       stir: 'Kacau terus, nanti berketul.',
@@ -88,6 +129,41 @@ const ms: Text = {
       messy: ['Banyak yang tumpah', 'Sedap, tapi meja yang makan dulu.'],
       good: ['Boleh tahan', 'Boleh tahan. Lain kali, nenek duduk saja.'],
       perfect: ['Memang menjadi!', 'Jernih, licin, pekat. Siapa yang ajar? Nenek juga.'],
+    },
+  },
+  wajid: {
+    question: 'Beras yang mana?', pulut: 'Beras pulut: butir besar', jawa: 'Beras Jawa: butir halus',
+    steps: ['Karamel', 'Gaul', 'Bungkus'],
+    stages: ['Kuali santan dan gula. Pusingkan jari, atau tekan anak panah kiri atau kanan.', 'Kuali beras. Pusingkan jari, atau tekan anak panah kiri atau kanan.', 'Daun nyirik. Tekan lama untuk menambah pulut dan leret untuk melipat, atau gunakan Enter.'],
+    heat: 'Panas', colour: 'Warna', flame: 'Api', addRice: 'Masukkan pulut', coated: 'Sebati', wrap: 'Mula bungkus', rice: 'Pulut',
+    hints: {
+      flame: 'Buka api, kemudian kacau.', tooHot: 'Terlalu panas! Kecilkan api.', tooCool: 'Besarkan api sikit.',
+      dark: 'Makin hitam. Masukkan pulut!', brown: 'Warna sudah cantik. Masukkan pulut.', stir: 'Kacau terus, nanti hangus.', cook: 'Kacau sampai perang.',
+      fold: 'Gaul sampai tiada yang putih.', stiff: 'Sudah makin keras. Gaul lagi!', coated: 'Sudah sebati. Boleh bungkus.',
+      rice: 'Wajid {n}/3: tekan lama untuk isi.', riceFull: 'Terlalu banyak! Lepaskan.', foldLeaf: 'Ikut titik untuk melipat.', pin: 'Cucuk lidi sampai ke hujung.',
+    },
+    verdicts: {
+      burnt: ['Karamel hangus', 'Dari jeti pun nenek dapat bau.'], pale: ['Terlalu pucat', 'Wajid ini macam kurang sihat. Masak lama sikit.'],
+      patchy: ['Belum sebati', 'Separuh wajid, separuh nasi. Moden betul.'], burst: ['Terlalu penuh', 'Kasihan daunnya, sudah tidak muat.'],
+      loose: ['Bungkusan longgar', 'Angkat perlahan. Perlahan lagi.'], good: ['Sedap', 'Sedap. Simpan sikit sebelum pakcik datang.'],
+      perfect: ['Macam dari Temburong!', 'Manis, berkilat, kemas. Ini boleh dijual.'],
+    },
+  },
+  panggang: {
+    question: 'Inti yang mana?', udang: 'Udang kering', daging: 'Daging',
+    steps: ['Layur', 'Gulung', 'Panggang'],
+    stages: ['Daun pisang di atas api. Gerakkan ke kiri dan kanan, atau gunakan anak panah.', 'Pulut di atas daun pisang. Tekan lama untuk menambah inti dan leret ke atas untuk menggulung, atau gunakan Enter.', 'Lima gulung di atas bara. Kiri dan kanan untuk memilih, Enter untuk membalikkan, bawah untuk mengangkat, atas untuk mengipas.'],
+    soft: 'Lembut', scorch: 'Hangus', leafDone: 'Daun sudah siap', filling: 'Inti', coals: 'Bara', char: 'Garing', fan: 'Kipas bara', serveAll: 'Angkat semua',
+    hints: {
+      leaf: 'Layur seluruh daun di atas api.', leafHot: 'Awas, daun hangus!', leafReady: 'Daun sudah lembut dan berkilat.',
+      fill: 'Tekan lama untuk menambah inti.', fillFull: 'Terlalu banyak! Lepaskan.', roll: 'Leret ke atas untuk menggulung.', pin: 'Tekan dua-dua hujung.',
+      grill: 'Tunggu sampai garing.', turn: 'Tekan untuk membalikkan.', serve: 'Tarik yang siap ke pinggan.', burning: 'Ada yang hangus! Angkat.', fan: 'Bara makin padam. Kipas!',
+    },
+    verdicts: {
+      torn: ['Daun koyak', 'Jangan terburu-buru. Daun pun tahu.'], scorched: ['Daun hangus', 'Suruh layur, bukan bakar.'],
+      leaky: ['Inti keluar', 'Intinya sudah di luar. Menarik.'], loose: ['Gulungan longgar', 'Dia terbuka sendiri mau bagi salam.'],
+      burnt: ['Hangus', 'Arangnya cantik. Mana pulut panggangnya?'], raw: ['Kurang garing', 'Pulut sudah. Panggang belum.'],
+      good: ['Sedap', 'Boleh tahan. Jiran sudah tunggu di pintu.'], perfect: ['Garing dan sedap!', 'Luar garing, dalam lembut. Nenek mau lima.'],
     },
   },
 }

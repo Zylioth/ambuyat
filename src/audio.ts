@@ -1,10 +1,14 @@
-/** Pouring and stirring sounds made from filtered noise, so there is nothing to download. */
+import ambienceUrl from './assets/ambience.mp3'
+
+/** One recorded river ambience. Everything else is made from filtered noise. */
 export class Sound {
   on = true
   private ctx?: AudioContext
   private pourGain?: GainNode
   private stirGain?: GainNode
   private stirFilter?: BiquadFilterNode
+  private sizzleGain?: GainNode
+  private noise?: AudioBuffer
 
   /** Browsers only allow audio after a tap, so call this from an input handler. */
   start() {
@@ -26,7 +30,10 @@ export class Sound {
       const stir = layer('bandpass', 500, 3)
       this.stirGain = stir.gain
       this.stirFilter = stir.filter
+      this.sizzleGain = layer('highpass', 4200, 0.4).gain
+      this.noise = buffer
       this.ctx = ctx
+      void this.river(ctx)
       if (!this.on) void ctx.suspend()
     } catch { this.on = false }
   }
@@ -39,6 +46,42 @@ export class Sound {
     const squelch = 1 - thick * 0.7 * (0.5 + 0.5 * Math.sin(time * 13))
     this.stirGain.gain.setTargetAtTime(Math.min(1, speed) * 0.16 * squelch, now, 0.05)
     this.stirFilter.frequency.setTargetAtTime(620 - thick * 420 + speed * 60, now, 0.08)
+  }
+
+  /** Water and evening insects by Kampong Ayer, looped quietly under everything. */
+  private async river(ctx: AudioContext) {
+    try {
+      const data = ambienceUrl.startsWith('data:')
+        ? Uint8Array.from(atob(ambienceUrl.split(',')[1]), (c) => c.charCodeAt(0)).buffer
+        : await (await fetch(ambienceUrl)).arrayBuffer()
+      const src = new AudioBufferSourceNode(ctx, { buffer: await ctx.decodeAudioData(data), loop: true })
+      const gain = new GainNode(ctx, { gain: 0 })
+      gain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 3)
+      src.connect(gain).connect(ctx.destination)
+      src.start()
+    } catch (e) { console.warn('No river sound', e) }
+  }
+
+  /** Food over a fire, 0..1, with small random crackles. */
+  sizzle(level: number) {
+    if (!this.ctx || !this.sizzleGain) return
+    this.sizzleGain.gain.setTargetAtTime(level * 0.05 * (Math.random() < 0.06 ? 3 : 1), this.ctx.currentTime, 0.04)
+  }
+
+  quiet() { this.update(0, 0, 0, 0); this.sizzle(0) }
+
+  /** Short one-off noises: a leaf rustle, a wave of the fan, a small tap. */
+  play(name: 'leaf' | 'fan' | 'tick') {
+    if (!this.ctx || !this.noise) return
+    const [from, to, seconds, loud] = { leaf: [2600, 5200, 0.22, 0.22], fan: [350, 900, 0.34, 0.5], tick: [1800, 1200, 0.05, 0.4] }[name]
+    const now = this.ctx.currentTime
+    const src = new AudioBufferSourceNode(this.ctx, { buffer: this.noise })
+    const filter = new BiquadFilterNode(this.ctx, { type: 'bandpass', frequency: from, Q: 0.9 }), gain = new GainNode(this.ctx, { gain: 0 })
+    filter.frequency.linearRampToValueAtTime(to, now + seconds)
+    gain.gain.linearRampToValueAtTime(loud, now + seconds * 0.3)
+    gain.gain.linearRampToValueAtTime(0, now + seconds)
+    src.connect(filter).connect(gain).connect(this.ctx.destination)
+    src.start(now, Math.random()); src.stop(now + seconds)
   }
 
   plop() {

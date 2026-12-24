@@ -3,26 +3,25 @@
 <head>
 <meta charset="utf-8">
 <title>%NAME%</title>
-<meta name="claude:search" content="A 3D mobile cooking game set in a Bruneian kitchen, in English and Malay. Pick a dish from nenek's table, then make ambuyat by pouring hot water and stirring in circles until it turns clear and stretchy. Wajid Temburong and pulut panggang are shown as coming soon. Cozy cooking simulator.">
+<meta name="claude:search" content="A 3D mobile cooking game set in a Bruneian kitchen, in English and Malay. Pick a dish from nenek's table, then make ambuyat by pouring hot water and stirring in circles until it turns clear and stretchy. Caramelise, fold and wrap wajid Temburong, or fill, roll and grill pulut panggang over charcoal. Cozy cooking simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Make ambuyat, wajid and pulut panggang with nenek. Free, on your phone.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="%NAME%">
+<meta property="og:description" content="Make ambuyat, wajid and pulut panggang with nenek. Free, on your phone.">
+<meta property="og:url" content="%SITE%">
+<meta property="og:image" content="%SITE%preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nenek's table with ambuyat, wajid and pulut panggang">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0d4a50">
 <meta name="apple-mobile-web-app-title" content="%SHORT_NAME%">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 </head>
 <body>
-<svg class="view" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2a65a"/><stop offset="1" stop-color="#ffe2ad"/></linearGradient>
-    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9b877"/><stop offset="1" stop-color="#2f7f80"/></linearGradient>
-  </defs>
-  <rect width="400" height="172" fill="url(#sky)"/>
-  <circle cx="286" cy="128" r="24" fill="#fff6dc"/>
-  <path d="M0 160q50-26 104-10t112-6 98 8 86-10v32H0z" fill="#5c8a78"/>
-  <rect y="170" width="400" height="130" fill="url(#sea)"/>
-  <g id="houses"></g>
-  <path d="M250 186h72M262 194h48M272 203h28M280 213h12" stroke="#fff3cf" stroke-width="3" stroke-linecap="round" opacity=".75"/>
-</svg>
+<img class="view" src="./src/assets/kampong-ayer.webp" width="756" height="700" alt="">
 
 <main>
   <canvas id="stage"></canvas>
@@ -46,7 +45,7 @@
       <button id="restart" type="button" data-t="restart"></button>
       <button id="sound" type="button"></button>
     </div>
-    <p id="hint" role="status"></p>
+    <div class="say"><img src="./src/assets/nenek-face.webp" width="60" height="60" alt=""><p id="hint" role="status"></p></div>
     <div id="gauges"></div>
     <div id="controls"></div>
   </section>
@@ -55,7 +54,7 @@
 <dialog id="result" aria-labelledby="verdict">
   <p id="stars" role="img"></p>
   <h2 id="verdict"></h2>
-  <p id="comment"></p>
+  <div class="who"><img src="./src/assets/nenek.webp" width="102" height="120" alt="Nenek"><p id="comment"></p></div>
   <dl id="parts"></dl>
   <div class="row"><button id="toMenu" type="button" data-t="menu"></button><button id="again" type="button" class="main" data-t="again"></button></div>
 </dialog>

@@ -4,6 +4,11 @@ const N = 48
 const RINGS = 24
 const COUNT = N * N
 
+/** Raw and finished colours, each a light and dark tone that swirl together. */
+export type Palette = { raw: [Rgb, Rgb]; done: [Rgb, Rgb]; deep?: Rgb; alpha: number }
+type Rgb = [number, number, number]
+const AMBUYAT: Palette = { raw: [[0.8, 0.75, 0.66], [0.9, 0.87, 0.8]], done: [[0.5, 0.37, 0.19], [0.66, 0.53, 0.32]], alpha: 0.56 }
+
 /** The ambuyat surface: a disc that ripples as liquid and holds furrows as paste. */
 export class GooSurface {
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
@@ -18,9 +23,15 @@ export class GooSurface {
   private swirl = new Float32Array(RINGS + 1)
   private omega = new Float32Array(RINGS + 1)
   private stirred = 0
-  private uniforms = { uCook: { value: 0 }, uLumps: { value: 0 } }
+  private uniforms: Record<string, THREE.IUniform>
 
-  constructor() {
+  constructor(colours = AMBUYAT) {
+    const v = (c: Rgb) => ({ value: new THREE.Vector3(...c) })
+    this.uniforms = {
+      uCook: { value: 0 }, uLumps: { value: 0 }, uBoil: { value: 0 }, uBurn: { value: 0 }, uTime: { value: 0 },
+      uAlpha: { value: colours.alpha }, uDeepOn: { value: colours.deep ? 1 : 0 }, uDeep: v(colours.deep ?? [0, 0, 0]),
+      uRawA: v(colours.raw[0]), uRawB: v(colours.raw[1]), uDoneA: v(colours.done[0]), uDoneB: v(colours.done[1]),
+    }
     const geo = new THREE.BufferGeometry()
     const disc = new Float32Array(COUNT * 2)
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -49,7 +60,10 @@ export class GooSurface {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDisc = aDisc; vLump = aLump;')
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', `#include <common>
-          varying vec2 vDisc, vLump; uniform float uCook, uLumps;
+          varying vec2 vDisc, vLump; uniform float uCook, uLumps, uBoil, uBurn, uTime, uAlpha, uDeepOn; uniform vec3 uDeep, uRawA, uRawB, uDoneA, uDoneB;
+          float bubbleAt(vec2 p){ vec2 i = floor(p), f = fract(p) - .5; float h = fract(sin(dot(i, vec2(12.9, 78.2))) * 437.5);
+            float life = fract(uTime * (.5 + h) + h * 9.), r = life * .42; float d = length(f);
+            return step(h, uBoil) * (1. - life) * (smoothstep(r - .1, r, d) - smoothstep(r, r + .05, d)); }
           float hash(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 4371.5); }
           float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
             return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
@@ -60,11 +74,13 @@ export class GooSurface {
         .replace('#include <color_fragment>', `#include <color_fragment>
           float cloud = noise(vDisc * 4.) * .65 + noise(vDisc * 11.) * .35;
           float clear = smoothstep(cloud * .7, cloud * .7 + .38, uCook * 1.1);
-          vec3 raw = mix(vec3(.80, .75, .66), vec3(.90, .87, .80), cloud);
-          vec3 done = mix(vec3(.50, .37, .19), vec3(.66, .53, .32), cloud);
+          vec3 raw = mix(uRawA, uRawB, cloud);
+          vec3 done = mix(mix(uDoneA, uDoneB, cloud), uDeep, uDeepOn * smoothstep(.55, 1.05, uCook));
           float lump = max(lumpAt(vLump * 7.), lumpAt(vLump * 11. + 4.));
           diffuseColor.rgb = mix(mix(raw, done, clear), vec3(.93, .9, .84), lump * .85);
-          diffuseColor.a = mix(mix(.98, .56, clear), .97, lump);`)
+          diffuseColor.a = mix(mix(.98, uAlpha, clear), .97, lump);
+          diffuseColor.rgb += (bubbleAt(vLump * 6.) + bubbleAt(vLump * 9. + 5.)) * vec3(.5, .42, .28);
+          diffuseColor.rgb *= 1. - .85 * uBurn;`)
         .replace('#include <opaque_fragment>', `
           float edge = pow(1. - abs(dot(normal, normalize(vViewPosition))), 3.);
           diffuseColor.a = min(1., diffuseColor.a + edge * .5);
@@ -101,7 +117,7 @@ export class GooSurface {
 
   /** sx, sz and vx, vz are the spoon's position and velocity in bowl units, where 1 is the rim. */
   update(dt: number, s: { radius: number; level: number; thick: number; cook: number; lumps: number
-    sx: number; sz: number; vx: number; vz: number; dip: number; pour: number; px: number; pz: number }) {
+    sx: number; sz: number; vx: number; vz: number; dip: number; pour: number; px: number; pz: number; boil?: number; burn?: number; time?: number }) {
     const { wave, waveV, paste, ux, uz, rad, ang } = this
     const speed = Math.hypot(s.vx, s.vz)
     const dirX = speed > 0.01 ? s.vx / speed : 0, dirZ = speed > 0.01 ? s.vz / speed : 0
@@ -177,6 +193,9 @@ export class GooSurface {
     this.shade(p)
     this.uniforms.uCook.value = s.cook
     this.uniforms.uLumps.value = s.lumps
+    this.uniforms.uBoil.value = s.boil ?? 0
+    this.uniforms.uBurn.value = s.burn ?? 0
+    this.uniforms.uTime.value = s.time ?? 0
     this.mesh.material.roughness = 0.3 - s.cook * 0.18
   }
 }
