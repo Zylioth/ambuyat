@@ -175,7 +175,7 @@ const ms: Text = {
         'Bah, ambuyat kah ani, bubur?', 'Ambuyat kah cucur ani?'],
       messy: ['Banyak yang tumpah', 'Nyaman, tapi meja yang makan dulu.'],
       good: ['Boleh tahan', 'Boleh tahan. Lain kali, nenek duduk saja.'],
-      perfect: ['Memang menjadi!', 'Jernih, licin, pekat. Siapa yang ajar? Nenek juga.'],
+      perfect: ['Memang menjadi!', 'Nah nyangku nyaman hantap bah!'],
     },
   },
   wajid: {
