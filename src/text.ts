@@ -10,7 +10,9 @@ type Text = {
   dishes: Record<DishId, string>
   /** What nenek shouts at a 1-star dish. */
   scold: Record<Scold, string>
-  ui: Record<'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'update' | 'ios' | 'score' | 'time' | 'record' | 'orderScore' | 'orderTime' | 'orderDone' | 'orderPlate' | 'morePlates' | 'tomorrow' | 'newGame' | 'newGameAsk' | 'newGameWarn' | 'cancel' | 'erase' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
+  board: Record<DishId, string>
+  nameFaults: Record<'length' | 'letters' | 'rude' | 'taken', string>
+  ui: Record<'board' | 'overall' | 'week' | 'ever' | 'emptyBoard' | 'noBoard' | 'nickname' | 'joinNote' | 'join' | 'save' | 'rename' | 'remove' | 'leaveAsk' | 'leaveWarn' | 'placed' | 'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'update' | 'ios' | 'score' | 'time' | 'record' | 'orderScore' | 'orderTime' | 'orderDone' | 'orderPlate' | 'morePlates' | 'tomorrow' | 'newGame' | 'newGameAsk' | 'newGameWarn' | 'cancel' | 'erase' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
   ambuyat: {
     heat: string; water: string; pour: string; lift: string; texture: string; smooth: string; stage: string
     hints: Record<Hint, string>
@@ -38,7 +40,10 @@ const en: Text = {
     babal: 'Babal! I told you to stir!',
     palis: 'Palis-palis! Do not feed this to guests.',
   },
+  board: { ambuyat: 'Ambuyat', wajid: 'Wajid', panggang: 'Panggang' },
+  nameFaults: { length: 'Use 2 to 14 letters.', letters: 'Use letters and numbers only.', rude: 'Nenek does not like that name.', taken: 'That name is taken.' },
   ui: {
+    board: 'Leaderboard', overall: 'Overall', week: 'This week', ever: 'All time', emptyBoard: 'No scores yet. Be the first!', noBoard: 'Could not connect. Try again later.', nickname: 'Nickname', joinNote: 'Pick a nickname to join. Everyone can see it.', join: 'Join', save: 'Save', rename: 'Rename', remove: 'Remove', leaveAsk: 'Leave the leaderboard?', leaveWarn: 'This deletes your nickname and online scores. Your stars stay.', placed: 'No. {n} this week',
     pause: 'Pause', paused: 'Paused', resume: 'Keep cooking', settings: 'Settings', done: 'Done', river: 'River', cooking: 'Cooking sounds', voice: "Nenek's voice", wait: 'Loading. One moment.',
     play: 'Start cooking', back: 'Back', menu: 'Menu', restart: 'Start over', install: 'Install', sound: 'Sound', language: 'Language', on: 'on', off: 'off',
     again: 'Make another', score: 'Score', time: 'Time', record: 'New record!',
@@ -122,7 +127,10 @@ const ms: Text = {
     babal: 'Babal! Sudah ku bagi tau, kacau!',
     palis: 'Palis-palis! Jangan bagi tetamu makan ani.',
   },
+  board: { ambuyat: 'Ambuyat', wajid: 'Wajid', panggang: 'Panggang' },
+  nameFaults: { length: 'Gunakan 2 hingga 14 huruf.', letters: 'Gunakan huruf dan nombor sahaja.', rude: 'Nenek inda suka nama atu.', taken: 'Nama ini sudah digunakan.' },
   ui: {
+    board: 'Leaderboard', overall: 'Semua', week: 'Minggu ini', ever: 'Sepanjang masa', emptyBoard: 'Belum ada skor. Jadi yang pertama!', noBoard: 'Tiada internet. Cuba lagi sebentar.', nickname: 'Nama panggilan', joinNote: 'Pilih nama untuk sertai. Semua orang boleh lihat.', join: 'Sertai', save: 'Simpan', rename: 'Tukar', remove: 'Padam', leaveAsk: 'Keluar dari leaderboard?', leaveWarn: 'Nama dan skor online awda akan dipadam. Bintang awda masih ada.', placed: 'No. {n} minggu ini',
     pause: 'Pause', paused: 'Rehat sekejap', resume: 'Sambung memasak', settings: 'Settings', done: 'Siap', river: 'Bunyi sungai', cooking: 'Bunyi memasak', voice: 'Suara nenek', wait: 'Loading. Tunggu sebentar.',
     play: 'Mula memasak', back: 'Kembali', menu: 'Menu', restart: 'Mula semula', install: 'Install', sound: 'Bunyi', language: 'Bahasa', on: 'on', off: 'off',
     again: 'Masak lagi', score: 'Skor', time: 'Masa', record: 'Rekod baru!',

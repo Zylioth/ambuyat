@@ -39,7 +39,7 @@ h1:focus-visible{outline:none;box-shadow:none}
 .board::before{left:16%}.board::after{right:20%}
 .menu,#controls{margin-top:auto;display:grid;gap:12px}
 #play{min-height:68px;font-size:26px;border-radius:18px}
-.row{display:flex;gap:10px}.menu .row{flex-wrap:wrap}.row>*{flex:1}
+.row{display:flex;gap:10px}.menu .row{flex-wrap:wrap}.menu .row>*{flex-basis:40%}.row>*{flex:1}
 #update{background:var(--teal);color:var(--cream);box-shadow:0 4px 0 var(--deep)}
 #iosTip{margin:0;font-size:15px;background:var(--teal);color:var(--cream);padding:8px 14px;border-radius:12px}
 
@@ -100,6 +100,20 @@ h2{margin:0;font-size:28px;line-height:1.05;font-weight:800}
 dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}dt{font-size:14px;line-height:1.2}dl div+div{border-left:2px solid #ead7b2}dd{margin:0;font-weight:800;font-size:20px;line-height:1.2}
 #result .row button:first-child{flex:0 0 auto;background:#f1dfb8}
 #fresh{text-align:center}#fresh p{margin:8px 0 16px}#fresh button:not(.main){background:#f1dfb8}#fresh .main{min-height:48px;font-size:16px}
+#board{max-height:calc(100dvh - 32px - env(safe-area-inset-top));text-align:center}#board[open]{display:flex;flex-direction:column;gap:10px}
+.tabs{display:flex;gap:6px}.tabs button{flex:1 1 auto;min-height:44px;padding:4px 6px;border-radius:12px;font-size:15px;background:#f1dfb8;box-shadow:none}
+.tabs [aria-pressed=true]:enabled{background:var(--teal);color:var(--cream)}
+#boardList{flex:0 1 332px;min-height:96px;overflow-y:auto;overscroll-behavior:contain;border-radius:14px;background:#fffaf0;padding:6px}
+#boardNote{margin:24px 8px}
+#rows{margin:0;padding:0;list-style:none}#rows li{display:flex;gap:10px;align-items:center;min-height:32px;padding:0 10px;border-radius:8px;text-align:left}
+#rows i{width:26px;font-style:normal;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums}#rows span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rows b{font-variant-numeric:tabular-nums}
+#rows .me{background:var(--leaf);color:#fff}#rows .me i{color:inherit}
+#joinNote{margin:0;font-size:15px;line-height:1.2}
+#nameForm{text-align:left}#nameForm label{font-size:15px;font-weight:700}#nameForm button,#player button,#leave button:not(.main){background:#f1dfb8;flex:0 0 auto}
+#nickname{flex:1;min-height:48px;border:2px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:600 18px/1 inherit;font-family:inherit;padding:2px 12px 0;-webkit-user-select:text;user-select:text}
+#nameFault{margin:6px 0 0;color:var(--ember);font-weight:700}
+#player{display:flex;gap:8px;align-items:center;text-align:left}#player b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px}#player button{padding-inline:12px;font-size:15px}
+#leave{text-align:center}#leave p{margin:8px 0 16px}#leave .main{min-height:48px;font-size:16px}
 #settings{display:none;gap:14px}#settings[open]{display:grid}
 #settings button:not(.main){background:#f1dfb8}
 #volumes{display:grid;gap:8px}
@@ -117,9 +131,10 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
   #play{min-height:58px;font-size:22px}.menu,#controls{gap:9px}
   .home h1,#hint{font-size:17px}#hint,.bar img{height:56px}.bubble{min-height:56px}.bar img{width:48px}
   .main{min-height:50px}.slider input{height:46px}
+  #board{padding:14px}#board[open]{gap:7px}#boardNote{margin:10px 8px}#board h2{font-size:22px}
   #result>img{height:120px}#reward img{height:60px}#reward:has(~#order:not([hidden])){display:none}
 }
-@media(max-width:350px){.bar{gap:7px}.bubble{padding:6px 10px}#hint{font-size:16px;line-height:1.1}#dishes button{padding:6px 10px 5px}#dishes b{font-size:16px}#gauges{padding:6px 10px 11px}#stars{font-size:36px}}
+@media(max-width:350px){.tabs{gap:4px}.tabs button{padding-inline:3px;font-size:14px}.bar{gap:7px}.bubble{padding:6px 10px}#hint{font-size:16px;line-height:1.1}#dishes button{padding:6px 10px 5px}#dishes b{font-size:16px}#gauges{padding:6px 10px 11px}#stars{font-size:36px}}
 /* Phone held sideways: put the panels beside the bowl, not over it. */
 @media(orientation:landscape) and (max-height:500px){
   .start,.home,.cook{max-width:none}
@@ -135,6 +150,7 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
   #result>img{left:auto;right:calc(100% + 6px);bottom:0;height:170px}#comment::before{left:-5px;top:20px}
   #reward{display:none}
   #stars{font-size:34px;margin-top:8px}dl{margin:6px 0 10px}
+  #board{width:min(640px,calc(100vw - 32px))}#board[open]{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-content:start}#board>*{grid-column:1}#boardList{grid-column:2;grid-row:1/8;max-height:calc(100dvh - 70px)}#board .main{min-height:46px}
   #settings{width:min(640px,calc(100vw - 32px));gap:10px}#volumes{grid-template-columns:repeat(3,1fr);gap:16px}#volumes .slider{grid-template-columns:1fr}#volumes label{display:flex}
 }
 @media(prefers-reduced-motion:no-preference){

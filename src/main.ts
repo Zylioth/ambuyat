@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register'
 import ambuyatReward from './assets/ambuyat/reward.webp'
 import panggangReward from './assets/panggang/reward.webp'
 import wajidReward from './assets/wajid/reward.webp'
+import { finishRun, setUpBoard, startRun } from './board.ts'
 import { CHANNELS, Sound } from './audio.ts'
 import { another, clock, meets, orderFor, plateFor, points, today, untilPlate } from './rules.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
@@ -137,7 +138,7 @@ function start() {
       if (mine !== visit) return
       dish?.dispose()
       table = null; open = id
-      dish = make({ kitchen, sound, gauges: $('gauges'), controls: $('controls'), begin: () => { sound.start(); timing = true } })
+      dish = make({ kitchen, sound, gauges: $('gauges'), controls: $('controls'), begin: () => { sound.start(); if (!timing) startRun(id); timing = true } })
       resetClock()
       kitchen.show(dish.root, COOKING)
       document.body.dataset.view = 'cook'
@@ -157,7 +158,7 @@ function start() {
 
   // The dish lives in the address, so the phone's Back button goes dish, menu, start screen instead of closing the game.
   const route = () => {
-    for (const d of [settings, $<HTMLDialogElement>('fresh')]) if (d.open) d.close()
+    for (const d of [settings, ...['fresh', 'board', 'leave'].map((id) => $<HTMLDialogElement>(id))]) if (d.open) d.close()
     const id = DISHES.find((d) => d.load && `#${d.id}` === location.hash)?.id
     if (id) void cook(id); else showTable(location.hash === '#menu' ? 'home' : 'start')
   }
@@ -220,6 +221,7 @@ function start() {
   $('keep').addEventListener('click', () => fresh.close())
   $('erase').addEventListener('click', () => { best.clear(); fresh.close(); showTable('start') })
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
+  setUpBoard()
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
 
   let lastScold: Scold | undefined
@@ -257,6 +259,8 @@ function start() {
       row.append(dt, dd)
       return row
     }))
+    const mine = visit, card = dish
+    void finishRun(open, r.quality, seconds).then((place) => { if (place && result.open && mine === visit && card === dish) $('took').textContent = t().ui.placed.replace('{n}', String(place)) })
     result.showModal()
     const voice = shout ?? r.voice
     if (voice) void sound.say(voice)

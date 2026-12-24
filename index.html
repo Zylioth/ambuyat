@@ -65,7 +65,7 @@
       <button id="update" type="button" data-t="update" hidden></button>
       <p id="iosTip" data-t="ios" hidden></p>
       <button id="play" type="button" class="main" data-t="play"></button>
-      <div class="row"><button id="lang" type="button"></button><button id="newGame" type="button" data-t="newGame"></button><button id="install" type="button" data-t="install" hidden></button></div>
+      <div class="row"><button id="openBoard" type="button" data-t="board"></button><button id="lang" type="button"></button><button id="newGame" type="button" data-t="newGame"></button><button id="install" type="button" data-t="install" hidden></button></div>
     </div>
   </section>
 
@@ -112,6 +112,21 @@
   <h2 id="freshTitle" data-t="newGameAsk"></h2>
   <p id="freshNote" data-t="newGameWarn"></p>
   <div class="row"><button id="keep" type="button" autofocus data-t="cancel"></button><button id="erase" type="button" class="main" data-t="erase"></button></div>
+</dialog>
+<dialog id="board" aria-labelledby="boardTitle">
+  <h2 id="boardTitle" data-t="board"></h2>
+  <div class="tabs"><button type="button" data-when="week" data-t="week"></button><button type="button" data-when="ever" data-t="ever"></button></div>
+  <div class="tabs"><button type="button" data-dish="all"></button><button type="button" data-dish="ambuyat"></button><button type="button" data-dish="wajid"></button><button type="button" data-dish="panggang"></button></div>
+  <div id="boardList"><p id="boardNote" role="status"></p><ol id="rows"></ol></div>
+  <p id="joinNote" data-t="joinNote"></p>
+  <form id="nameForm"><label for="nickname" data-t="nickname"></label><div class="row"><input id="nickname" type="text" maxlength="14" required autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="nameFault"><button id="join" type="submit"></button></div><p id="nameFault" role="alert" hidden></p></form>
+  <div id="player"><b></b><button id="rename" type="button" data-t="rename"></button><button id="remove" type="button" data-t="remove"></button></div>
+  <button id="boardDone" type="button" class="main" autofocus data-t="done"></button>
+</dialog>
+<dialog id="leave" aria-labelledby="leaveTitle" aria-describedby="leaveNote">
+  <h2 id="leaveTitle" data-t="leaveAsk"></h2>
+  <p id="leaveNote" data-t="leaveWarn"></p>
+  <div class="row"><button id="stay" type="button" autofocus data-t="cancel"></button><button id="leaveNow" type="button" class="main" data-t="erase"></button></div>
 </dialog>
 <p id="fail" role="alert" hidden></p>
 <script type="module" src="/src/main.ts"></script>
