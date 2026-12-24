@@ -18,8 +18,8 @@ export const CHANNELS: Channel[] = ['river', 'cooking', 'voice']
 /** The river, the fire, the caramel, the fan and nenek's voice are recordings. Everything else is made from filtered noise. */
 export class Sound {
   on = true
-  /** What the player set in Settings, 0..100. The river starts low because it never stops. */
-  readonly volume: Record<Channel, number> = { river: 40, cooking: 100, voice: 100 }
+  /** What the player set in Settings, 0..100. The river starts low because it never stops, and nenek so she does not startle a new player. */
+  readonly volume: Record<Channel, number> = { river: 40, cooking: 100, voice: 60 }
   private bus?: Record<Channel, GainNode>
   private ctx?: AudioContext
   private pourGain?: GainNode

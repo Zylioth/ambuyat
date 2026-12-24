@@ -93,7 +93,7 @@ h2{margin:0;font-size:28px;line-height:1.05;font-weight:800}
 #stars span{display:inline-block}
 /* Blender's picture, for five stars. */
 #reward img{display:block;width:100%;height:min(150px,18vh);margin-top:12px;object-fit:cover;border-radius:16px}
-dl{margin:12px 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}dt{font-size:14px;line-height:1.2}dl div+div{border-left:2px solid #ead7b2}dl div:last-child:nth-child(4){display:none}dd{margin:0;font-weight:800;font-size:20px;line-height:1.2}
+dl{margin:12px 0 18px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}dt{font-size:14px;line-height:1.2}dl div+div{border-left:2px solid #ead7b2}dd{margin:0;font-weight:800;font-size:20px;line-height:1.2}
 #result .row button:first-child{flex:0 0 auto;background:#f1dfb8}
 #settings{display:none;gap:14px}#settings[open]{display:grid}
 #settings button:not(.main){background:#f1dfb8}

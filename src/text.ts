@@ -10,7 +10,7 @@ type Text = {
   dishes: Record<DishId, string>
   /** What nenek shouts at a 1-star dish. */
   scold: Record<Scold, string>
-  ui: Record<'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'best' | 'update' | 'ios' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
+  ui: Record<'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'update' | 'ios' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
   ambuyat: {
     heat: string; water: string; pour: string; lift: string; texture: string; smooth: string; stage: string
     hints: Record<Hint, string>
@@ -41,7 +41,7 @@ const en: Text = {
   ui: {
     pause: 'Pause', paused: 'Paused', resume: 'Keep cooking', settings: 'Settings', done: 'Done', river: 'River', cooking: 'Cooking sounds', voice: "Nenek's voice", wait: 'Loading. One moment.',
     play: 'Start cooking', back: 'Back', menu: 'Menu', restart: 'Start over', install: 'Install', sound: 'Sound', language: 'Language', on: 'on', off: 'off',
-    again: 'Make another', best: 'Your best', update: 'New version. Refresh',
+    again: 'Make another', update: 'New version. Refresh',
     ios: 'To install on iPhone: tap Share, then Add to Home Screen.',
     loading: 'Loading',
     noWebgl: 'This browser could not start 3D. Try the latest Chrome or Safari.',
@@ -123,7 +123,7 @@ const ms: Text = {
   ui: {
     pause: 'Pause', paused: 'Rehat sekejap', resume: 'Sambung memasak', settings: 'Settings', done: 'Siap', river: 'Bunyi sungai', cooking: 'Bunyi memasak', voice: 'Suara nenek', wait: 'Loading. Tunggu sebentar.',
     play: 'Mula memasak', back: 'Kembali', menu: 'Menu', restart: 'Mula semula', install: 'Install', sound: 'Bunyi', language: 'Bahasa', on: 'on', off: 'off',
-    again: 'Masak lagi', best: 'Terbaik', update: 'Ada versi baru. Refresh',
+    again: 'Masak lagi', update: 'Ada versi baru. Refresh',
     ios: 'Untuk install di iPhone: tekan Share, kemudian Add to Home Screen.',
     loading: 'Loading',
     noWebgl: 'Browser ini tidak dapat membuka 3D. Gunakan Chrome atau Safari yang terbaru.',
