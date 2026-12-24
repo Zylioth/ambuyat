@@ -20,7 +20,7 @@ export const CHANNELS: Channel[] = ['music', 'river', 'cooking', 'voice']
 export class Sound {
   on = true
   /** What the player set in Settings, 0..100. The river starts low because it never stops, and nenek so she does not startle a new player. */
-  readonly volume: Record<Channel, number> = { music: 50, river: 40, cooking: 100, voice: 60 }
+  readonly volume: Record<Channel, number> = { music: 40, river: 40, cooking: 100, voice: 60 }
   private bus?: Record<Channel, GainNode>
   private ctx?: AudioContext
   private pourGain?: GainNode
@@ -100,7 +100,11 @@ export class Sound {
       const buffer = ctx.createBuffer(1, tune.length, rate)
       buffer.copyToChannel(tune, 0)
       const src = new AudioBufferSourceNode(ctx, { buffer, loop: true })
-      src.connect(out)
+      // Fades in, so it never startles anyone.
+      const fade = new GainNode(ctx, { gain: 0 })
+      fade.gain.setValueAtTime(0, ctx.currentTime)
+      fade.gain.linearRampToValueAtTime(1, ctx.currentTime + 4)
+      src.connect(fade).connect(out)
       src.start()
     } catch (e) { console.warn('No music', e) }
   }
