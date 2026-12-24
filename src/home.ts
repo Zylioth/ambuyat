@@ -5,6 +5,9 @@ import type { DishId } from './text.ts'
 
 export const HOME: Framing = { lookAt: new THREE.Vector3(0, 0, 0.55), fitWidth: 1.75, minDistance: 7.4, pitch: 44 }
 
+/** The start screen looks a little higher, so nenek fits behind the table. */
+export const START: Framing = { lookAt: new THREE.Vector3(0, 0.35, -0.75), fitWidth: 1.75, minDistance: 7.4, pitch: 38 }
+
 /** Nenek's table with all three dishes laid out. */
 export function makeHome() {
   const root = new THREE.Group()

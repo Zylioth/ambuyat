@@ -2,7 +2,7 @@ import './style.css'
 import { registerSW } from 'virtual:pwa-register'
 import { Sound } from './audio.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
-import { HOME, makeHome } from './home.ts'
+import { HOME, START, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
@@ -46,7 +46,7 @@ function start() {
     $('title').textContent = s.home.title
     $('lang').textContent = lang === 'en' ? 'Bahasa Melayu' : 'English'
     $('lang').lang = lang === 'en' ? 'ms' : 'en'
-    $('sound').textContent = `${s.ui.sound}: ${sound.on ? s.ui.on : s.ui.off}`
+    for (const b of document.querySelectorAll('.sound')) b.textContent = `${s.ui.sound}: ${sound.on ? s.ui.on : s.ui.off}`
     for (const { id, load } of DISHES) {
       const card = $(`dish-${id}`), stars = best.get(id), note = card.querySelector<HTMLElement>('small')!
       card.querySelector('b')!.textContent = s.dishes[id]
@@ -57,14 +57,15 @@ function start() {
     hintShown = ''
   }
 
-  function goHome() {
+  /** Both the start screen and the dish menu show nenek's table. */
+  function showTable(view: 'start' | 'home') {
     visit++
     if (result.open) result.close()
     dish?.dispose()
     dish = null; open = null
     table = makeHome()
-    kitchen.show(table.root, HOME)
-    document.body.dataset.view = 'home'
+    kitchen.show(table.root, view === 'start' ? START : HOME)
+    document.body.dataset.view = view
     // The cards do the same job as tapping the food, so screen readers can skip the picture.
     stage.tabIndex = -1; stage.setAttribute('aria-hidden', 'true')
     relabel()
@@ -88,18 +89,19 @@ function start() {
       relabel()
     } catch (e) {
       console.error(e)
-      if (location.hash) history.replaceState(null, '', location.pathname)
+      if (location.hash) history.replaceState(null, '', '#menu')
       note.textContent = t().ui.noDish
     }
   }
 
-  // The dish lives in the address, so the phone's Back button returns to the menu instead of closing the game.
+  // The dish lives in the address, so the phone's Back button goes dish, menu, start screen instead of closing the game.
   const route = () => {
     const id = DISHES.find((d) => d.load && `#${d.id}` === location.hash)?.id
-    if (id) void cook(id); else if (open || !table) goHome()
+    if (id) void cook(id); else showTable(location.hash === '#menu' ? 'home' : 'start')
   }
   addEventListener('hashchange', route)
-  $('menu').addEventListener('click', () => { location.hash = '' })
+  for (const id of ['play', 'menu', 'toMenu']) $(id).addEventListener('click', () => { location.hash = 'menu' })
+  $('back').addEventListener('click', () => { location.hash = '' })
 
   $('dishes').innerHTML = DISHES.map(({ id, load }) => `<button id="dish-${id}" type="button"${load ? '' : ' disabled'}><b></b><small></small></button>`).join('')
   for (const { id } of DISHES) $(`dish-${id}`).addEventListener('click', () => { location.hash = id })
@@ -125,10 +127,9 @@ function start() {
   for (const type of ['keyup', 'blur'] as const) stage.addEventListener(type, () => dish?.key(null))
 
   $('again').addEventListener('click', () => result.close())
-  $('toMenu').addEventListener('click', () => { location.hash = '' })
   result.addEventListener('close', () => { sound.hush(); dish?.reset() })
   $('restart').addEventListener('click', () => { dish?.reset(); hintShown = '' })
-  $('sound').addEventListener('click', () => { sound.toggle(); relabel() })
+  for (const b of document.querySelectorAll('.sound')) b.addEventListener('click', () => { sound.toggle(); relabel() })
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
 

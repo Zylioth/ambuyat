@@ -52,7 +52,7 @@ function caramel(host: StepHost): Step {
       stir.pose(spoon, R, KUALI_Y + LEVEL - 0.2)
       stove.burn(flame.value * 1.4, time)
       if (thick > 0.5 && stir.speed > 0.3 && (buzz += dt) > 0.28) { buzz = 0; navigator.vibrate?.(8) }
-      host.sound.update(0, stir.speed, thick, time); host.sound.sizzle(boil * 0.35)
+      host.sound.update(0, stir.speed, thick, time); host.sound.boil(boil)
       heat.set(heatAt(c.temp)); colour.set(c.brown / 1.2)
       add.enable(c.brown > 0.35)
     },
@@ -127,7 +127,7 @@ function coat(host: StepHost, rice: Rice): Step {
       base.color.copy(white).lerp(amber, covered)
       stir.pose(spoon, R, heapY(stir.pos.length()) - 0.12)
       stove.burn(0.25, time)
-      host.sound.update(0, stir.speed * 0.8, 0.8, time); host.sound.sizzle(0.05)
+      host.sound.update(0, stir.speed * 0.8, 0.8, time); host.sound.boil(0.12)
       bar.set(covered); wrap.enable(covered > 0.5)
       if (covered > 0.975) host.finish(1)
     },
@@ -200,7 +200,7 @@ function wrap(host: StepHost): Step {
     frame(dt, time) {
       if (holding && at < 0) { amount = Math.min(1, amount + dt * 0.42); if (amount >= 1) release() }
       swipe?.frame(dt, time)
-      host.sound.update(0, 0, 0, time); host.sound.sizzle(0)
+      host.sound.update(0, 0, 0, time); host.sound.boil(0)
       const working = finished.length < PARCELS
       leaf.visible = working
       flaps.forEach((f, i) => {

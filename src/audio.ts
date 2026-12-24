@@ -1,4 +1,7 @@
 import ambienceUrl from './assets/ambience.mp3'
+import caramelUrl from './assets/cooking/caramel.mp3'
+import fanUrl from './assets/cooking/fan.mp3'
+import grillUrl from './assets/cooking/grill.mp3'
 
 /** Nenek speaks Malay whichever language the text is in. */
 const VOICE = import.meta.glob<string>('./assets/voice/*.mp3', { eager: true, query: '?url', import: 'default' })
@@ -9,7 +12,7 @@ async function load(ctx: AudioContext, url: string) {
     : await (await fetch(url)).arrayBuffer())
 }
 
-/** The river and nenek's voice are recordings. Everything else is made from filtered noise. */
+/** The river, the fire, the caramel, the fan and nenek's voice are recordings. Everything else is made from filtered noise. */
 export class Sound {
   on = true
   private ctx?: AudioContext
@@ -17,12 +20,21 @@ export class Sound {
   private stirGain?: GainNode
   private stirFilter?: BiquadFilterNode
   private sizzleGain?: GainNode
+  private boilGain?: GainNode
+  private fan?: AudioBuffer
   private noise?: AudioBuffer
   private voice?: AudioBufferSourceNode
   private saying = 0
 
+  /** iPhones mute web pages with the ringer switch unless the page counts as media, like a music app. */
+  private asMedia() {
+    const session = (navigator as { audioSession?: { type: string } }).audioSession
+    if (session) session.type = this.on ? 'playback' : 'auto'
+  }
+
   /** Browsers only allow audio after a tap, so call this from an input handler. */
   start() {
+    this.asMedia()
     if (this.ctx) { if (this.on && this.ctx.state === 'suspended') void this.ctx.resume(); return }
     try {
       const ctx = new AudioContext()
@@ -41,10 +53,13 @@ export class Sound {
       const stir = layer('bandpass', 500, 3)
       this.stirGain = stir.gain
       this.stirFilter = stir.filter
-      this.sizzleGain = layer('highpass', 4200, 0.4).gain
+      this.sizzleGain = this.loop(ctx, grillUrl)
+      this.boilGain = this.loop(ctx, caramelUrl)
+      load(ctx, fanUrl).then((b) => { this.fan = b }, (e) => console.warn('No fan sound', e))
       this.noise = buffer
       this.ctx = ctx
-      void this.river(ctx)
+      // Water and evening insects by Kampong Ayer, quietly under everything.
+      this.loop(ctx, ambienceUrl).gain.linearRampToValueAtTime(3, ctx.currentTime + 3)
       if (!this.on) void ctx.suspend()
     } catch { this.on = false }
   }
@@ -59,15 +74,16 @@ export class Sound {
     this.stirFilter.frequency.setTargetAtTime(620 - thick * 420 + speed * 60, now, 0.08)
   }
 
-  /** Water and evening insects by Kampong Ayer, looped quietly under everything. */
-  private async river(ctx: AudioContext) {
-    try {
-      const src = new AudioBufferSourceNode(ctx, { buffer: await load(ctx, ambienceUrl), loop: true })
-      const gain = new GainNode(ctx, { gain: 0 })
-      gain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 3)
-      src.connect(gain).connect(ctx.destination)
+  /** A recording that repeats for good, silent until its gain is raised. */
+  private loop(ctx: AudioContext, url: string) {
+    const gain = new GainNode(ctx, { gain: 0 })
+    gain.connect(ctx.destination)
+    load(ctx, url).then((buffer) => {
+      const src = new AudioBufferSourceNode(ctx, { buffer, loop: true })
+      src.connect(gain)
       src.start()
-    } catch (e) { console.warn('No river sound', e) }
+    }, (e) => console.warn('No recording', e))
+    return gain
   }
 
   /** Plays one of nenek's recorded lines, cutting off any line still going. */
@@ -85,17 +101,28 @@ export class Sound {
   }
   hush() { this.saying++; this.voice?.stop(); this.voice = undefined }
 
-  /** Food over a fire, 0..1, with small random crackles. */
+  /** Food over a fire, 0..1. */
   sizzle(level: number) {
     if (!this.ctx || !this.sizzleGain) return
-    this.sizzleGain.gain.setTargetAtTime(level * 0.05 * (Math.random() < 0.06 ? 3 : 1), this.ctx.currentTime, 0.04)
+    this.sizzleGain.gain.setTargetAtTime(level * 0.6, this.ctx.currentTime, 0.12)
   }
 
-  quiet() { this.update(0, 0, 0, 0); this.sizzle(0) }
+  /** Caramel bubbling in the kuali, 0..1. */
+  boil(level: number) {
+    if (!this.ctx || !this.boilGain) return
+    this.boilGain.gain.setTargetAtTime(level * 0.6, this.ctx.currentTime, 0.12)
+  }
+
+  quiet() { this.update(0, 0, 0, 0); this.sizzle(0); this.boil(0) }
 
   /** Short one-off noises: a leaf rustle, a wave of the fan, a small tap. */
   play(name: 'leaf' | 'fan' | 'tick') {
     if (!this.ctx || !this.noise) return
+    if (name === 'fan' && this.fan) {
+      const src = new AudioBufferSourceNode(this.ctx, { buffer: this.fan })
+      src.connect(this.ctx.destination); src.start()
+      return
+    }
     const [from, to, seconds, loud] = { leaf: [2600, 5200, 0.22, 0.22], fan: [350, 900, 0.34, 0.5], tick: [1800, 1200, 0.05, 0.4] }[name]
     const now = this.ctx.currentTime
     const src = new AudioBufferSourceNode(this.ctx, { buffer: this.noise })
@@ -120,6 +147,7 @@ export class Sound {
 
   toggle() {
     this.on = !this.on
+    this.asMedia()
     if (this.on) { this.start(); void this.ctx?.resume() } else void this.ctx?.suspend()
     return this.on
   }
