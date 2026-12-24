@@ -89,3 +89,10 @@ test('raw slurry gets no credit for being smooth', () => {
   for (let i = 0; i < 300; i++) step(g, 1 / 60, 0.2, 1)
   assert.equal(score(g).smooth, 1)
 })
+
+test('five stars is always praised, even with one weaker point', () => {
+  for (let w = 0.5; w < 3; w += 0.05) for (let spill = 0; spill < 0.6; spill += 0.05) {
+    const r = score({ ...newGoo(), cook: 1, water: w, spill })
+    assert.equal(r.total === 5, r.verdict === 'perfect', `water ${w}, spill ${spill}: ${r.verdict}`)
+  }
+})

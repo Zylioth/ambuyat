@@ -100,7 +100,7 @@ export function verdict(results: StepResult[], names: string[], lines: Record<st
   const total = results.reduce((sum, r) => sum + r.score, 0) / results.length
   const worst = results.reduce((a, b) => (b.score < a.score ? b : a))
   const n = stars(total)
-  const key = worst.score < 0.6 && worst.fault ? worst.fault : n === 5 ? 'perfect' : 'good'
+  const key = n === 5 ? 'perfect' : worst.score < 0.6 && worst.fault ? worst.fault : 'good'
   const [title, nenek] = lines[key]
   return { stars: n, quality: total, title, nenek, parts: results.map((r, i) => [names[i], stars(r.score)]) }
 }

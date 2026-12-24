@@ -81,8 +81,9 @@ export function score(g: Goo): Score {
   const raw = Math.min(texture * 0.6 + smooth * 0.4, texture + 0.15)
   const stars = (v: number) => Math.max(1, Math.round(v * 5))
   const total = stars(raw)
-  let verdict: Verdict = total === 5 ? 'perfect' : 'good'
-  if (g.cook < 0.55) verdict = 'raw'
+  let verdict: Verdict = 'good'
+  if (total === 5) verdict = 'perfect'
+  else if (g.cook < 0.55) verdict = 'raw'
   else if (over > 0.25) verdict = 'runny'
   else if (under > 0.3) verdict = 'stiff'
   else if (g.spill > 0.25) verdict = 'messy'

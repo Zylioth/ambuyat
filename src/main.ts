@@ -271,7 +271,7 @@ function start() {
     const mine = visit, card = dish
     void finishRun(open, r.quality, seconds).then((place) => { if (place && result.open && mine === visit && card === dish) $('took').textContent = t().ui.placed.replace('{n}', String(place)) })
     result.showModal()
-    const voice = shout ?? r.voice
+    const voice = shout ?? (r.stars === 5 ? 'perfect' : r.voice)
     if (voice) void sound.say(voice)
   }
 

@@ -32,6 +32,9 @@ type Text = {
 }
 type Recipe = { question: string; steps: [string, string, string]; stages: [string, string, string] }
 
+/** What nenek says for five stars, whatever the dish. The Malay must match perfect.mp3. */
+const PRAISE = { en: 'There, I told you! Now that is delicious!', ms: 'Nah nyangku nyaman hantap bah!' }
+
 const en: Text = {
   home: { best: 'Best', notYet: 'Not cooked yet', soon: 'Coming soon' },
   dishes: { ambuyat: 'Ambuyat', wajid: 'Wajid Temburong', panggang: 'Pulut panggang' },
@@ -82,7 +85,7 @@ const en: Text = {
       lumpy: ['Lumpy', 'I found a lump. And its whole family.'],
       messy: ['Half on the table', 'Good ambuyat. Shame the table is eating it.'],
       good: ['Good bowl', 'Not bad. Next time, I sit and you cook.'],
-      perfect: ['Just right', 'There, I told you! Now that is a good ambuyat!'],
+      perfect: ['Just right', PRAISE.en],
     },
   },
   wajid: {
@@ -100,7 +103,7 @@ const en: Text = {
       burnt: ['Burnt caramel', 'I smelled that from the jetty.'], pale: ['Too pale', 'This wajid looks unwell. More time on the fire.'],
       patchy: ['White patches', 'Half wajid, half plain rice. Very modern.'], burst: ['Too full', 'The leaf is wearing its belt on the last hole.'],
       loose: ['Loose wrapping', 'Pick it up slowly. No, slower.'], good: ['Good wajid', 'Good. Hide some before your uncle comes.'],
-      perfect: ['Straight from Temburong', 'Sweet, shiny, tidy. Take the boat and sell these.'],
+      perfect: ['Straight from Temburong', PRAISE.en],
     },
   },
   panggang: {
@@ -117,13 +120,13 @@ const en: Text = {
       torn: ['Torn leaf', 'You were in a hurry with the leaf. It noticed.'], scorched: ['Scorched leaf', 'Soften the leaf, not cremate it.'],
       leaky: ['Filling everywhere', 'The filling is outside. Interesting.'], loose: ['Loose roll', 'It is unrolling to say hello.'],
       burnt: ['Burnt', 'Good charcoal. Where is the pulut panggang?'], raw: ['Needs more fire', 'Pulut, yes. Panggang, not yet.'],
-      good: ['Good panggang', 'Not bad. The neighbours are already at the door.'], perfect: ['Grilled just right', 'Smoky outside, soft inside. I will take five.'],
+      good: ['Good panggang', 'Not bad. The neighbours are already at the door.'], perfect: ['Grilled just right', PRAISE.en],
     },
   },
 }
 
 // Nenek (hints and comments) speaks Brunei Malay as at home. Buttons, titles and settings use standard Malay as in Brunei, and
-// common English app words stay in English. Ambuyat's 'runny' and 'perfect' comments must match their recordings.
+// common English app words stay in English. Ambuyat's 'runny' comment must match its recording.
 const ms: Text = {
   home: { best: 'Terbaik', notYet: 'Belum dimasak', soon: 'Akan datang' },
   dishes: { ambuyat: 'Ambuyat', wajid: 'Wajid Temburong', panggang: 'Pulut panggang' },
@@ -175,7 +178,7 @@ const ms: Text = {
         'Bah, ambuyat kah ani, bubur?', 'Ambuyat kah cucur ani?'],
       messy: ['Banyak yang tumpah', 'Nyaman, tapi meja yang makan dulu.'],
       good: ['Boleh tahan', 'Boleh tahan. Lain kali, nenek duduk saja.'],
-      perfect: ['Memang menjadi!', 'Nah nyangku nyaman hantap bah!'],
+      perfect: ['Memang menjadi!', PRAISE.ms],
     },
   },
   wajid: {
@@ -193,7 +196,7 @@ const ms: Text = {
       burnt: ['Karamel hangus', 'Dari jeti pun nenek dapat bau.'], pale: ['Terlalu pucat', 'Pucat jua wajid ah, batah sikit masak.'],
       patchy: ['Belum sebati', 'Separuh wajid, separuh nasi. Moden banar.'], burst: ['Terlalu penuh', 'Adui malai, nda lagi muat bah.'],
       loose: ['Bungkusan longgar', 'Angkat palan-palan.'], good: ['Nyaman!', 'Simpan sikit sebelum pakcik datang.'],
-      perfect: ['Macam dari Temburong!', 'Manis, berkilat, kemas. Ani boleh dijual.'],
+      perfect: ['Macam dari Temburong!', PRAISE.ms],
     },
   },
   panggang: {
@@ -210,7 +213,7 @@ const ms: Text = {
       torn: ['Daun koyak', 'Jangan terburu-buru. Daun pun tahu.'], scorched: ['Daun hangus', 'Suruh layur, bukan bakar.'],
       leaky: ['Inti keluar', 'Intinya sudah di luar. Menarik.'], loose: ['Gulungan longgar', 'Ia terbuka sendiri mau bagi salam.'],
       burnt: ['Hangus', 'Arangnya cantik. Mana pulut panggangnya?'], raw: ['Kurang garing', 'Pulut sudah siap. Kan dipanggang lagi.'],
-      good: ['Nyaman!', 'Boleh tahan. Jiran sudah tunggu di pintu.'], perfect: ['Garing dan sedap!', 'Nyaman banar! Nenek mau lima buting. Sandi atu ia, nyaman hantap!'],
+      good: ['Nyaman!', 'Boleh tahan. Jiran sudah tunggu di pintu.'], perfect: ['Garing dan sedap!', PRAISE.ms],
     },
   },
 }
