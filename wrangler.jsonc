@@ -4,7 +4,7 @@
   "workers_dev": true,
   "main": "./worker/index.ts",
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "dapur-nenek", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "worker/migrations" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "dapur-nenek", "database_id": "1bb0ed03-697a-4ca8-a168-fc7524c59b87", "migrations_dir": "worker/migrations" }],
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "2601", "simple": { "limit": 100, "period": 60 } }],
   "observability": { "enabled": true }
 }
