@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register'
 import ambuyatReward from './assets/ambuyat/reward.webp'
 import panggangReward from './assets/panggang/reward.webp'
 import { CHANNELS, Sound } from './audio.ts'
+import { another } from './rules.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
@@ -188,8 +189,7 @@ function start() {
 
   let lastScold: Scold | undefined
   function scold(id: DishId) {
-    const lines = SCOLDS[id].filter((line) => line !== lastScold)
-    return lastScold = lines[Math.floor(Math.random() * lines.length)]
+    return lastScold = another(SCOLDS[id], lastScold)
   }
 
   function showResult() {

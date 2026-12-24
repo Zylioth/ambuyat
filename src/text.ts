@@ -14,7 +14,8 @@ type Text = {
   ambuyat: {
     heat: string; water: string; pour: string; lift: string; texture: string; smooth: string; stage: string
     hints: Record<Hint, string>
-    verdicts: Record<Verdict, [title: string, nenek: string]>
+    /** With more than one line, nenek says a different one each time. */
+    verdicts: Record<Verdict, [title: string, nenek: string, ...more: string[]]>
   }
   wajid: Recipe & Record<'pulut' | 'jawa' | 'heat' | 'colour' | 'flame' | 'addRice' | 'coated' | 'wrap' | 'rice', string> & {
     hints: Record<'flame' | 'tooHot' | 'tooCool' | 'dark' | 'brown' | 'stir' | 'cook' | 'fold' | 'stiff' | 'coated' | 'rice' | 'riceFull' | 'foldLeaf' | 'pin', string>
@@ -146,7 +147,8 @@ const ms: Text = {
       raw: ['Belum masak', 'Ani masih air ambulung. Air mesti panas.'],
       runny: ['Terlalu cair', 'Ini untuk dimakan, atau diminum?'],
       stiff: ['Terlalu keras', 'Ani boleh tampal atap. Tambah air.'],
-      lumpy: ['Berketul', 'Jumpa sebuting ketul. Keluarganya pun ada.'],
+      lumpy: ['Berketul', 'Nah, berketul tia. Kurang kacau tu!', 'Adui malai, berketul-ketul tia!', 'Banyak banar ketulnya! Malas mengacau kah?',
+        'Bah, ambuyat kah ani, bubur?', 'Ambuyat kah cucur ani?'],
       messy: ['Banyak yang tumpah', 'Nyaman, tapi meja yang makan dulu.'],
       good: ['Boleh tahan', 'Boleh tahan. Lain kali, nenek duduk saja.'],
       perfect: ['Memang menjadi!', 'Jernih, licin, pekat. Siapa yang ajar? Nenek juga.'],

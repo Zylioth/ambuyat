@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { newGoo, step, score, hint, thickness, KETTLE_CAPACITY } from '../src/dishes/ambuyat/sim.ts'
+import { another } from '../src/rules.ts'
 
 type Play = (t: number, water: number) => { pour: number; speed: number }
 function play(seconds: number, how: Play) {
@@ -44,4 +45,12 @@ test('frantic stirring spills', () => {
 test('stopping at once is raw, and the first hint is to start', () => {
   assert.equal(score(newGoo()).total, 1)
   assert.equal(hint(newGoo(), 0, 0), 'start')
+})
+
+test('nenek does not repeat a line twice in a row', () => {
+  const lines = ['a', 'b', 'c'], heard = new Set<string>()
+  let last: string | undefined
+  for (let i = 0; i < 200; i++) { const now = another(lines, last); assert.notEqual(now, last); heard.add(last = now) }
+  assert.equal(heard.size, 3)
+  assert.equal(another(['only'], 'only'), 'only')
 })

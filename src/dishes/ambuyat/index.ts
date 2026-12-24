@@ -1,11 +1,13 @@
 import type { MakeDish } from '../../dish.ts'
 import { button, gauge, slider } from '../../hud.ts'
+import { another } from '../../rules.ts'
 import { t } from '../../text.ts'
 import { AmbuyatScene } from './scene.ts'
 import { HEAT_GOOD, KETTLE_CAPACITY, WATER_GOOD, hint, newGoo, score, step, thickness } from './sim.ts'
 
 const heatAt = (v: number) => (v - 28) / 67
 const waterAt = (v: number) => v / KETTLE_CAPACITY
+let lastLine: string | undefined
 
 export const make: MakeDish = ({ kitchen, sound, gauges, controls, begin }) => {
   const s = t().ambuyat
@@ -43,7 +45,7 @@ export const make: MakeDish = ({ kitchen, sound, gauges, controls, begin }) => {
     result() {
       if (phase !== 'done') return null
       phase = 'scored'
-      const r = score(goo), [title, nenek] = s.verdicts[r.verdict]
+      const r = score(goo), [title, ...lines] = s.verdicts[r.verdict], nenek = lastLine = another(lines, lastLine)
       return { stars: r.total, title, nenek, voice: r.verdict === 'runny' || r.verdict === 'perfect' ? r.verdict : undefined, parts: [[s.texture, r.texture], [s.smooth, r.smooth]] }
     },
     reset() {
