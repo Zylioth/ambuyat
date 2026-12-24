@@ -44,7 +44,7 @@ export const make: MakeDish = ({ kitchen, sound, gauges, controls, begin }) => {
       if (phase !== 'done') return null
       phase = 'scored'
       const r = score(goo), [title, nenek] = s.verdicts[r.verdict]
-      return { stars: r.total, title, nenek, parts: [[s.texture, r.texture], [s.smooth, r.smooth]] }
+      return { stars: r.total, title, nenek, voice: r.verdict === 'runny' || r.verdict === 'perfect' ? r.verdict : undefined, parts: [[s.texture, r.texture], [s.smooth, r.smooth]] }
     },
     reset() {
       goo = newGoo(); phase = 'cook'; started = false; turning = 0

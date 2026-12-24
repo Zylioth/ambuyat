@@ -4,7 +4,7 @@ import { Sound } from './audio.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
-import { lang, setLang, store, t, type DishId } from './text.ts'
+import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -14,6 +14,12 @@ const DISHES: { id: DishId; load?: () => Promise<{ make: MakeDish }> }[] = [
   { id: 'wajid', load: () => import('./dishes/wajid/index.ts') },
   { id: 'panggang', load: () => import('./dishes/panggang/index.ts') },
 ]
+/** The scoldings that make sense for each dish. */
+const SCOLDS: Record<DishId, Scold[]> = {
+  ambuyat: ['palui', 'bida', 'babal', 'palis'],
+  wajid: ['bida', 'lului', 'babal', 'palis'],
+  panggang: ['bida', 'lului', 'palis'],
+}
 const best = {
   get: (id: DishId) => Number(store.get(`${id}.best`)) || 0,
   set: (id: DishId, stars: number) => { if (stars > best.get(id)) store.set(`${id}.best`, String(stars)) },
@@ -120,15 +126,15 @@ function start() {
 
   $('again').addEventListener('click', () => result.close())
   $('toMenu').addEventListener('click', () => { location.hash = '' })
-  result.addEventListener('close', () => dish?.reset())
+  result.addEventListener('close', () => { sound.hush(); dish?.reset() })
   $('restart').addEventListener('click', () => { dish?.reset(); hintShown = '' })
   $('sound').addEventListener('click', () => { sound.toggle(); relabel() })
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.pause(); else { sound.resume(); dirty = true } })
 
-  let lastScold = ''
+  let lastScold: Scold | undefined
   function scold(id: DishId) {
-    const lines = t().scold[id].filter((line) => line !== lastScold)
+    const lines = SCOLDS[id].filter((line) => line !== lastScold)
     return lastScold = lines[Math.floor(Math.random() * lines.length)]
   }
 
@@ -139,7 +145,8 @@ function start() {
     $('stars').textContent = starText(r.stars)
     $('stars').setAttribute('aria-label', starLabel(r.stars))
     $('verdict').textContent = r.title
-    $('comment').textContent = r.stars === 1 ? scold(open) : r.nenek
+    const shout = r.stars === 1 ? scold(open) : undefined
+    $('comment').textContent = shout ? t().scold[shout] : r.nenek
     $('parts').replaceChildren(...[...r.parts, [t().ui.best, best.get(open)] as [string, number]].map(([label, n]) => {
       const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd')
       dt.textContent = label; dd.textContent = `${n}/5`
@@ -147,6 +154,8 @@ function start() {
       return row
     }))
     result.showModal()
+    const voice = shout ?? r.voice
+    if (voice) void sound.say(voice)
   }
 
   let last = performance.now()

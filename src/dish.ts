@@ -2,7 +2,7 @@ import type { Object3D } from 'three'
 import type { Kitchen } from './kitchen.ts'
 import type { Sound } from './audio.ts'
 
-export type Result = { stars: number; title: string; nenek: string; parts: [label: string, stars: number][] }
+export type Result = { stars: number; title: string; nenek: string; /** Recording of nenek saying it, if there is one. */ voice?: string; parts: [label: string, stars: number][] }
 export type TouchPhase = 'down' | 'move' | 'up'
 export type Key = 'left' | 'right' | 'up' | 'down' | 'enter'
 

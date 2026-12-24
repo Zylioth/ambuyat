@@ -1,13 +1,15 @@
 import type { Hint, Verdict } from './dishes/ambuyat/sim.ts'
 
 export type Lang = 'en' | 'ms'
+/** Each one is also the name of a recording in assets/voice. */
+export type Scold = 'palui' | 'bida' | 'lului' | 'babal' | 'palis'
 export type DishId = 'ambuyat' | 'wajid' | 'panggang'
 
 type Text = {
   home: { title: string; best: string; notYet: string; soon: string }
   dishes: Record<DishId, string>
   /** What nenek shouts at a 1-star dish. */
-  scold: Record<DishId, string[]>
+  scold: Record<Scold, string>
   ui: Record<'menu' | 'restart' | 'install' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'best' | 'update' | 'ios' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[] }
   ambuyat: {
     heat: string; water: string; pour: string; lift: string; texture: string; smooth: string; stage: string
@@ -29,9 +31,11 @@ const en: Text = {
   home: { title: 'What are we cooking today?', best: 'Best', notYet: 'Not cooked yet', soon: 'Coming soon' },
   dishes: { ambuyat: 'Ambuyat', wajid: 'Wajid Temburong', panggang: 'Pulut panggang' },
   scold: {
-    ambuyat: ['Palui! Is this ambuyat or glue?', 'Bida banar! Even the cat will not eat it.', 'Babal! I told you to stir!', 'Palis-palis! Do not feed this to guests.'],
-    wajid: ['Bida banar! Even the cat will not eat it.', 'Lului eh! Charcoal tastes better.', 'Babal! I told you to stir!', 'Palis-palis! Do not feed this to guests.'],
-    panggang: ['Bida banar! Even the cat will not eat it.', 'Lului eh! Charcoal tastes better.', 'Palis-palis! Do not feed this to guests.'],
+    palui: 'Palui! Is this ambuyat or glue?',
+    bida: 'Bida banar! Even the cat will not eat it.',
+    lului: 'Lului eh! Charcoal tastes better.',
+    babal: 'Babal! I told you to stir!',
+    palis: 'Palis-palis! Do not feed this to guests.',
   },
   ui: {
     menu: 'Menu', restart: 'Start over', install: 'Install', sound: 'Sound', language: 'Language', on: 'on', off: 'off',
@@ -107,9 +111,11 @@ const ms: Text = {
   home: { title: 'Hari ini masak apa?', best: 'Terbaik', notYet: 'Belum dimasak', soon: 'Akan datang' },
   dishes: { ambuyat: 'Ambuyat', wajid: 'Wajid Temburong', panggang: 'Pulut panggang' },
   scold: {
-    ambuyat: ['Palui! Ambuyat kah ani, atau gam?', 'Bida banar! Kucing pun inda mau makan.', 'Babal! Sudah ku bagi tau, kacau!', 'Palis-palis! Jangan bagi tetamu makan ani.'],
-    wajid: ['Bida banar! Kucing pun inda mau makan.', 'Lului eh! Arang pun lagi sedap.', 'Babal! Sudah ku bagi tau, kacau!', 'Palis-palis! Jangan bagi tetamu makan ani.'],
-    panggang: ['Bida banar! Kucing pun inda mau makan.', 'Lului eh! Arang pun lagi sedap.', 'Palis-palis! Jangan bagi tetamu makan ani.'],
+    palui: 'Palui! Ambuyat kah ani, atau gam?',
+    bida: 'Bida banar! Kucing pun inda mau makan.',
+    lului: 'Lului eh! Arang pun lagi sedap.',
+    babal: 'Babal! Sudah ku bagi tau, kacau!',
+    palis: 'Palis-palis! Jangan bagi tetamu makan ani.',
   },
   ui: {
     menu: 'Menu', restart: 'Mula semula', install: 'Install', sound: 'Bunyi', language: 'Bahasa', on: 'on', off: 'off',
@@ -135,7 +141,7 @@ const ms: Text = {
     },
     verdicts: {
       raw: ['Belum masak', 'Ini masih air ambulung. Air mesti panas.'],
-      runny: ['Terlalu cair', 'Ini untuk dimakan atau diminum?'],
+      runny: ['Terlalu cair', 'Ini untuk dimakan, atau diminum?'],
       stiff: ['Terlalu keras', 'Boleh tampal atap dengan ini. Tambah air.'],
       lumpy: ['Berketul', 'Jumpa satu ketul. Keluarganya pun ada.'],
       messy: ['Banyak yang tumpah', 'Sedap, tapi meja yang makan dulu.'],

@@ -1,6 +1,15 @@
 import ambienceUrl from './assets/ambience.mp3'
 
-/** One recorded river ambience. Everything else is made from filtered noise. */
+/** Nenek speaks Malay whichever language the text is in. */
+const VOICE = import.meta.glob<string>('./assets/voice/*.mp3', { eager: true, query: '?url', import: 'default' })
+
+async function load(ctx: AudioContext, url: string) {
+  return ctx.decodeAudioData(url.startsWith('data:')
+    ? Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0)).buffer
+    : await (await fetch(url)).arrayBuffer())
+}
+
+/** The river and nenek's voice are recordings. Everything else is made from filtered noise. */
 export class Sound {
   on = true
   private ctx?: AudioContext
@@ -9,6 +18,8 @@ export class Sound {
   private stirFilter?: BiquadFilterNode
   private sizzleGain?: GainNode
   private noise?: AudioBuffer
+  private voice?: AudioBufferSourceNode
+  private saying = 0
 
   /** Browsers only allow audio after a tap, so call this from an input handler. */
   start() {
@@ -51,16 +62,28 @@ export class Sound {
   /** Water and evening insects by Kampong Ayer, looped quietly under everything. */
   private async river(ctx: AudioContext) {
     try {
-      const data = ambienceUrl.startsWith('data:')
-        ? Uint8Array.from(atob(ambienceUrl.split(',')[1]), (c) => c.charCodeAt(0)).buffer
-        : await (await fetch(ambienceUrl)).arrayBuffer()
-      const src = new AudioBufferSourceNode(ctx, { buffer: await ctx.decodeAudioData(data), loop: true })
+      const src = new AudioBufferSourceNode(ctx, { buffer: await load(ctx, ambienceUrl), loop: true })
       const gain = new GainNode(ctx, { gain: 0 })
       gain.gain.linearRampToValueAtTime(0.35, ctx.currentTime + 3)
       src.connect(gain).connect(ctx.destination)
       src.start()
     } catch (e) { console.warn('No river sound', e) }
   }
+
+  /** Plays one of nenek's recorded lines, cutting off any line still going. */
+  async say(name: string) {
+    this.hush()
+    const url = VOICE[`./assets/voice/${name}.mp3`], ctx = this.ctx, mine = this.saying
+    if (!ctx || !this.on || !url) return
+    try {
+      const buffer = await load(ctx, url)
+      if (mine !== this.saying) return
+      this.voice = new AudioBufferSourceNode(ctx, { buffer })
+      this.voice.connect(ctx.destination)
+      this.voice.start()
+    } catch (e) { console.warn('No voice', e) }
+  }
+  hush() { this.saying++; this.voice?.stop(); this.voice = undefined }
 
   /** Food over a fire, 0..1, with small random crackles. */
   sizzle(level: number) {
