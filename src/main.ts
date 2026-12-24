@@ -1,19 +1,21 @@
 import './style.css'
 import { registerSW } from 'virtual:pwa-register'
+import ambuyatReward from './assets/ambuyat/reward.webp'
+import panggangReward from './assets/panggang/reward.webp'
 import { CHANNELS, Sound } from './audio.ts'
 import type { Dish, Key, MakeDish } from './dish.ts'
 import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
-import { loadLook } from './look.ts'
+import { ambuyatLook, panggangLook } from './look.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
 /** Dishes load only when opened. One without a loader shows as coming soon. */
 const DISHES: { id: DishId; load?: () => Promise<{ make: MakeDish }> }[] = [
-  { id: 'ambuyat', load: () => Promise.all([import('./dishes/ambuyat/index.ts'), loadLook()]).then(([dish]) => dish) },
+  { id: 'ambuyat', load: () => Promise.all([import('./dishes/ambuyat/index.ts'), ambuyatLook.load()]).then(([dish]) => dish) },
   { id: 'wajid', load: () => import('./dishes/wajid/index.ts') },
-  { id: 'panggang', load: () => import('./dishes/panggang/index.ts') },
+  { id: 'panggang', load: () => Promise.all([import('./dishes/panggang/index.ts'), panggangLook.load()]).then(([dish]) => dish) },
 ]
 /** The scoldings that make sense for each dish. */
 const SCOLDS: Record<DishId, Scold[]> = {
@@ -21,6 +23,8 @@ const SCOLDS: Record<DishId, Scold[]> = {
   wajid: ['bida', 'lului', 'babal', 'palis'],
   panggang: ['bida', 'lului', 'palis'],
 }
+/** Blender's picture of the dish, shown for five stars. */
+const REWARD: Partial<Record<DishId, string>> = { ambuyat: ambuyatReward, panggang: panggangReward }
 const best = {
   get: (id: DishId) => Number(store.get(`${id}.best`)) || 0,
   set: (id: DishId, stars: number) => { if (stars > best.get(id)) store.set(`${id}.best`, String(stars)) },
@@ -199,7 +203,9 @@ function start() {
       return el
     }))
     result.classList.toggle('angry', r.stars === 1)
-    $('reward').hidden = !(open === 'ambuyat' && r.stars === 5)
+    const prize = r.stars === 5 ? REWARD[open] : undefined
+    $('reward').hidden = !prize
+    if (prize) $('reward').querySelector('img')!.src = prize
     $('stars').setAttribute('aria-label', starLabel(r.stars))
     $('verdict').textContent = r.title
     const shout = r.stars === 1 ? scold(open) : undefined
@@ -242,8 +248,8 @@ function start() {
     if (!result.open && line !== hintShown && (hintAge > 0.9 || !hintShown)) { $('hint').textContent = hintShown = line; hintAge = 0; stage.setAttribute('aria-label', dish.label()) }
   }
   route()
-  // The table shows a plain ambuyat until Blender's arrives, and keeps it if it never does.
-  loadLook().then(() => { if (table) { table = makeHome(); kitchen.show(table.root, HOME) } }, () => {})
+  // The table shows plain food until Blender's arrives, and keeps it if it never does.
+  void Promise.allSettled([ambuyatLook.load(), panggangLook.load()]).then(() => { if (table) { table = makeHome(); kitchen.show(table.root, HOME) } })
   requestAnimationFrame(frame)
 }
 

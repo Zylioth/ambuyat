@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Kitchen } from '../../kitchen.ts'
-import { gelMaterial, lookNow } from '../../look.ts'
+import { ambuyatLook, gelMaterial } from '../../look.ts'
 import { bowlRadiusAt, makeBowl, makeCandas, makeKettle, makePaintedMat, makePaintedSides, makeSpoon, softDot } from '../../models.ts'
 import { Stirrer } from '../../stirrer.ts'
 import { GooSurface, Strand } from './goo.ts'
@@ -27,7 +27,7 @@ export class AmbuyatScene {
   private liftTime = -1
 
   constructor(private kitchen: Kitchen) {
-    const look = lookNow()!
+    const look = ambuyatLook.now()!
     const sides = makePaintedSides(look); sides.position.set(1.55, 0, -2.35)
     const wet = new THREE.MeshStandardMaterial({ color: '#e6f4f2', roughness: 0.08, transparent: true, opacity: 0.6 })
     const sticky = gelMaterial()

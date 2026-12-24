@@ -1,14 +1,14 @@
 import * as THREE from 'three'
 import type { MakeDish } from '../../dish.ts'
 import { button, gauge, row } from '../../hud.ts'
-import { leafMap, makePanggangPlate, makePlate, makeRoll, makeStove, softDot } from '../../models.ts'
+import { panggangLook } from '../../look.ts'
+import { FILLING_COLOUR, makeEnamelPlate, makePaintedPanggang, makePaintedRoll, makeStove, softDot } from '../../models.ts'
 import { AMOUNT_GOOD, amountScore } from '../../rules.ts'
 import { Swipe, steppedDish, verdict, type Step, type StepHost } from '../../steps.ts'
 import { t } from '../../text.ts'
 import { CHAR_GOOD, COALS_GOOD, SLOTS, fan, flip, heatAt, move, newGrill, score, step as cook, type Roll } from './sim.ts'
 
-type Filling = 'udang' | 'daging'
-const FILLING: Record<Filling, string> = { udang: '#d9622b', daging: '#6b3a22' }
+type Filling = keyof typeof FILLING_COLOUR
 const std = (color: string, roughness: number, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra })
 
 /** Slide the banana leaf over the flame until all of it turns glossy and soft. */
@@ -20,7 +20,7 @@ function soften(host: StepHost): Step {
   geo.rotateX(-Math.PI / 2)
   const pos = geo.attributes.position, colour = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3)
   geo.setAttribute('color', colour)
-  const skin = std('#ffffff', 0.8, { map: leafMap(), vertexColors: true, side: THREE.DoubleSide })
+  const skin = std('#ffffff', 0.8, { map: panggangLook.now()!.leaf, vertexColors: true, side: THREE.DoubleSide })
   const leaf = new THREE.Mesh(geo, skin)
   leaf.castShadow = true
   root.add(stove.root, leaf)
@@ -76,13 +76,13 @@ function soften(host: StepHost): Step {
 
 /** Hold to add filling, swipe up to roll, then tap both ends to pin. */
 function roll(host: StepHost, filling: Filling): Step {
-  const s = t().panggang, root = new THREE.Group(), Y = 0.07
-  const leaf = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.7), std('#3f8a2c', 0.4, { map: leafMap(), side: THREE.DoubleSide }))
+  const s = t().panggang, root = new THREE.Group(), Y = 0.07, look = panggangLook.now()!
+  const leaf = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.7), std('#4f9a34', 0.4, { map: look.leaf, side: THREE.DoubleSide }))
   leaf.rotation.x = -Math.PI / 2
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.13, 0.95), std('#f6ecd2', 0.6))
-  const line = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 1.3, 6, 14), std(FILLING[filling], 0.6))
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.13, 0.95), std('#ffffff', 0.5, { map: look.rice }))
+  const line = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 1.3, 6, 14), std(FILLING_COLOUR[filling], 0.6, { map: look.filling, bumpMap: look.filling, bumpScale: 3 }))
   line.rotation.z = Math.PI / 2
-  const log = makeRoll(FILLING[filling])
+  const log = makePaintedRoll(look)
   log.root.rotation.y = Math.PI / 2; log.root.visible = false
   for (const p of log.picks) p.visible = false
   root.add(leaf, slab, line, log.root)
@@ -93,7 +93,7 @@ function roll(host: StepHost, filling: Filling): Step {
   let amount = 0, holding = false, swipe: Swipe | null = null, pinned = 0, wait = 0
   const rings = [-1, 1].map((side) => {
     const r = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.25, 28), new THREE.MeshBasicMaterial({ color: '#c23524', depthTest: false, transparent: true }))
-    r.rotation.x = -Math.PI / 2; r.position.set(side * 0.62, 0.5, -0.3); r.renderOrder = 10; r.visible = false
+    r.rotation.x = -Math.PI / 2; r.position.set(side * 0.7, 0.5, -0.3); r.renderOrder = 10; r.visible = false
     root.add(r)
     return r
   })
@@ -147,7 +147,7 @@ function roll(host: StepHost, filling: Filling): Step {
 }
 
 /** Five rolls over charcoal: tap to turn, drag to move, drag down to the plate to serve. */
-function grill(host: StepHost, filling: Filling): Step {
+function grill(host: StepHost): Step {
   const s = t().panggang, root = new THREE.Group(), state = newGrill(), TOP = 0.62, BACK = -0.75, PLATE = 1.25
   const xOf = (slot: number) => (slot - (SLOTS - 1) / 2) * 0.55
 
@@ -168,13 +168,13 @@ function grill(host: StepHost, filling: Filling): Step {
   const bars = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.018, 0.018, 3.1, 6), box, 9)
   for (let i = 0; i < 9; i++) bars.setMatrixAt(i, m.compose(v.set(0, 0.43, BACK - 0.64 + i * 0.16), q.setFromEuler(e.set(0, 0, Math.PI / 2)), one.setScalar(1)))
   const glow = new THREE.PointLight('#ff6a20', 4, 4); glow.position.set(0, 0.5, BACK)
-  const plate = makePlate('#1c7f86')
+  const plate = makeEnamelPlate()
   plate.scale.set(1.55, 1, 0.85); plate.position.set(0, 0.04, PLATE)
   root.add(coals, bars, glow, plate)
 
   const dot = softDot()
   const views = state.rolls.map((r) => {
-    const view = makeRoll(FILLING[filling])
+    const view = makePaintedRoll(panggangLook.now()!)
     const smoke = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: '#d8d0c8', transparent: true, opacity: 0, depthWrite: false }))
     root.add(view.root, smoke)
     view.root.position.set(xOf(r.slot), TOP, BACK)
@@ -270,7 +270,7 @@ export const make: MakeDish = (host) => {
   return steppedDish<Filling>(host, {
     question: s.question,
     choices: [{ id: 'udang', label: s.udang }, { id: 'daging', label: s.daging }],
-    cover() { const plate = makePanggangPlate(); plate.scale.setScalar(1.75); plate.position.y = 0.04; return plate },
+    cover() { const plate = makePaintedPanggang(panggangLook.now()!); plate.scale.setScalar(1.75); plate.position.y = 0.04; return plate },
     steps: [{ name: s.steps[0], make: soften }, { name: s.steps[1], make: roll }, { name: s.steps[2], make: grill }],
     judge: (r) => verdict(r, s.steps, s.verdicts),
   })

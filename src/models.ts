@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { gelMaterial, type Look } from './look.ts'
+import { gelMaterial, grilledMaterial, type AmbuyatLook, type PanggangLook } from './look.ts'
 
 // Placeholder shapes. Each function can be swapped for a Blender GLB later.
 export const BOWL_R = 1.5
@@ -141,11 +141,11 @@ export function makePlate(color: string) {
 }
 
 /** A piece made in Blender, wearing its painted picture. */
-const painted = (look: Look, part: 'cacah' | 'chilli' | 'candas', roughness = 0.4) =>
+const painted = (look: AmbuyatLook, part: 'cacah' | 'chilli' | 'candas', roughness = 0.4) =>
   shadowed(new THREE.Mesh(look.shapes[part], std('#d6d2cc', roughness, { map: look.props })))
 
 /** Bamboo candas with its tip at the origin, pointing up. The wound mouthful shows once there is some. */
-export function makeCandas(look: Look) {
+export function makeCandas(look: AmbuyatLook) {
   const root = new THREE.Group()
   const twirl = shadowed(new THREE.Mesh(look.shapes.twirl, gelMaterial()))
   root.add(painted(look, 'candas', 0.55), twirl)
@@ -153,14 +153,14 @@ export function makeCandas(look: Look) {
 }
 
 /** Blender's cacah, chillies and woven mat. */
-export function makePaintedSides(look: Look) {
+export function makePaintedSides(look: AmbuyatLook) {
   const g = new THREE.Group()
   const cacah = painted(look, 'cacah', 0.4), chilli = painted(look, 'chilli', 0.3)
   chilli.position.set(-0.95, 0.06, 0.05)
   g.add(cacah, chilli)
   return g
 }
-export function makePaintedMat(look: Look) {
+export function makePaintedMat(look: AmbuyatLook) {
   const mat = new THREE.Mesh(new THREE.CircleGeometry(2.05, 56), std('#dcd0ba', 0.85, { map: look.mat }))
   mat.rotation.x = -Math.PI / 2; mat.position.y = 0.044
   mat.receiveShadow = true
@@ -168,7 +168,7 @@ export function makePaintedMat(look: Look) {
 }
 
 /** The same bowl with Blender's look: a calm pool and a mouthful wound on the candas. */
-export function makePaintedServing(look: Look) {
+export function makePaintedServing(look: AmbuyatLook) {
   const g = new THREE.Group(), all = new THREE.Group()
   const pool = shadowed(new THREE.Mesh(look.shapes.pool, gelMaterial()))
   pool.scale.set(1.22, 1, 1.22); pool.position.y = 0.72
@@ -344,50 +344,56 @@ export function makeStove(radius: number, count: number, spread = 0.8) {
   } }
 }
 
-/** Leaf texture shared by the working banana and nyirik leaves. Plain enough to be tinted. */
-export const leafMap = () => canvasTexture(256, 128, (c) => {
-  c.fillStyle = '#e9f2d8'; c.fillRect(0, 0, 256, 128)
-  for (let i = 0; i < 64; i++) { c.fillStyle = `rgba(60,90,30,${0.1 + (i % 3) * 0.07})`; c.fillRect(i * 4, 0, 1.6, 128) }
-  c.fillStyle = 'rgba(250,255,220,.7)'; c.fillRect(0, 61, 256, 5)
-})
+export const FILLING_COLOUR = { udang: '#d9622b', daging: '#7d4526' }
 
-const charMap = () => canvasTexture(256, 64, (c) => {
-  c.clearRect(0, 0, 256, 64)
-  for (let i = 0; i < 7; i++) {
-    const x = 18 + i * 37, burn = c.createLinearGradient(x - 11, 0, x + 11, 0)
-    burn.addColorStop(0, 'rgba(24,12,6,0)'); burn.addColorStop(0.5, 'rgba(24,12,6,1)'); burn.addColorStop(1, 'rgba(24,12,6,0)')
-    c.fillStyle = burn; c.fillRect(x - 11, 0, 22, 64)
-  }
-  c.fillStyle = 'rgba(24,12,6,.25)'; c.fillRect(0, 0, 256, 64)
-})
-
-/** One banana-leaf roll lying along z. Each half chars on its own: side 0 starts facing down. */
-export function makeRoll(filling: string) {
-  const root = new THREE.Group(), spin = new THREE.Group()
-  const R = 0.19, LEN = 1.15
-  const halves = [0, 1].map((side) => {
-    const half = (r: number) => new THREE.CylinderGeometry(r, r, LEN, 14, 1, true, side ? Math.PI / 2 : -Math.PI / 2, Math.PI)
-    const skin = std('#7f9a3e', 0.6, { side: THREE.DoubleSide, map: leafMap() })
-    const char = new THREE.MeshStandardMaterial({ color: '#ffffff', map: charMap(), transparent: true, opacity: 0, roughness: 0.9 })
-    char.map!.rotation = Math.PI / 2; char.map!.center.set(0.5, 0.5)
-    spin.add(new THREE.Mesh(half(R), skin), new THREE.Mesh(half(R + 0.004), char))
-    return { skin, char }
+/** One Blender banana-leaf roll lying along z. Each half chars on its own: side 0 starts facing down. */
+export function makePaintedRoll(look: PanggangLook) {
+  const root = new THREE.Group(), lay = new THREE.Group(), spin = new THREE.Group(), shape = new THREE.Group()
+  const halves = [look.shapes.under, look.shapes.over].map((half) => {
+    const { material, char } = grilledMaterial(look)
+    shape.add(new THREE.Mesh(half, material))
+    return char
   })
-  const rice = std('#f6ecd2', 0.6), inside = std(filling, 0.6), wood = std('#d9b56b', 0.7)
-  spin.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.92, R * 0.92, LEN * 0.94, 18), rice), new THREE.Mesh(new THREE.CylinderGeometry(R * 0.4, R * 0.4, LEN * 0.95, 12), inside))
-  const picks = [-0.47, 0.47].map((end) => {
-    const pick = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.56, 6), wood)
-    pick.rotation.z = Math.PI / 2; pick.position.y = end * LEN * 0.93
-    spin.add(pick)
+  const picks = [-1, 1].map((end) => {
+    const pick = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.52, 6), std('#e0c78e', 0.6))
+    pick.rotation.set(0, 0, Math.PI / 2 + end * 0.2); pick.position.set(0, end * 0.88, -0.035)
+    shape.add(pick)
     return pick
   })
-  const lay = new THREE.Group()
-  lay.rotation.x = Math.PI / 2; lay.add(spin); root.add(shadowed(lay))
-  const fresh = new THREE.Color('#7f9a3e'), toasted = new THREE.Color('#7a6a2c'), black = new THREE.Color('#1c140e')
-  return { root, spin, picks, paint(side: 0 | 1, char: number) {
-    const h = halves[side]
-    h.skin.color.copy(fresh).lerp(toasted, Math.min(1, char / 0.9))
-    if (char > 0.9) h.skin.color.lerp(black, Math.min(1, (char - 0.9) / 0.35))
-    h.char.opacity = Math.min(0.95, char * 0.95)
-  } }
+  shape.scale.set(0.86, 0.68, 0.86)
+  spin.add(shape); lay.rotation.x = Math.PI / 2; lay.add(spin); root.add(shadowed(lay))
+  // A slim roll is hard to tap, so an unseen, wider one takes the touches.
+  const reach = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.45, 8))
+  reach.rotation.x = Math.PI / 2; reach.visible = false; root.add(reach)
+  return { root, spin, picks, paint(side: 0 | 1, char: number) { halves[side].value = char } }
+}
+
+/** A white enamel plate with a blue rim. */
+export function makeEnamelPlate() {
+  const g = new THREE.Group()
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.017, 8, 56), std('#1c4796', 0.25))
+  rim.rotation.x = Math.PI / 2; rim.position.y = 0.128
+  g.add(makePlate('#f6f1e6'), rim)
+  return g
+}
+
+/** Blender's plate: two grilled rolls, and one opened to show the rice and filling. */
+export function makePaintedPanggang(look: PanggangLook) {
+  const g = new THREE.Group()
+  g.add(makeEnamelPlate())
+  for (const [x, z, turn, a, b] of [[-0.08, -0.5, 1.45, 0.78, 0.7], [0.06, -0.2, 1.62, 0.7, 0.8]]) {
+    const { root, paint } = makePaintedRoll(look)
+    paint(0, a); paint(1, b)
+    root.position.set(x, 0.2, z); root.rotation.y = turn; root.scale.setScalar(0.88)
+    g.add(root)
+  }
+  const open = new THREE.Group(), crumbs = std(FILLING_COLOUR.udang, 0.6, { map: look.filling, side: THREE.DoubleSide })
+  open.add(
+    new THREE.Mesh(look.shapes.leaf, std('#ffffff', 0.4, { map: look.open, side: THREE.DoubleSide })),
+    new THREE.Mesh(look.shapes.rice, std('#ffffff', 0.45, { map: look.rice, side: THREE.DoubleSide })),
+    ...[look.shapes.plugA, look.shapes.plugB, look.shapes.crumbs].map((part) => new THREE.Mesh(part, crumbs)),
+  )
+  open.scale.setScalar(0.66); open.position.set(0, 0.03, 0.36); open.rotation.y = 0.2
+  g.add(open)
+  return shadowed(g)
 }
