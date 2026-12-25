@@ -9,6 +9,9 @@ import grillUrl from './assets/cooking/grill.mp3'
 /** Nenek speaks Malay whichever language the text is in. */
 const VOICE = import.meta.glob<string>('./assets/voice/*.mp3', { eager: true, query: '?url', import: 'default' })
 
+/** The oyen's meows: mew when it arrives, yowl when chased off, chomp when it gets a bite. */
+const MEOW = import.meta.glob<string>('./assets/meow/*.mp3', { eager: true, query: '?url', import: 'default' })
+
 async function load(ctx: AudioContext, url: string) {
   return ctx.decodeAudioData(await bytes(url))
 }
@@ -129,6 +132,17 @@ export class Sound {
       src.start()
     }, (e) => console.warn('No recording', e))
     return gain
+  }
+
+  /** Plays beside nenek's voice, at the cooking sounds' volume. */
+  async meow(name: 'mew' | 'yowl' | 'chomp') {
+    const url = MEOW[`./assets/meow/${name}.mp3`], ctx = this.ctx
+    if (!ctx || !this.on || !url) return
+    try {
+      const src = new AudioBufferSourceNode(ctx, { buffer: await load(ctx, url) })
+      src.connect(this.bus!.cooking)
+      src.start()
+    } catch (e) { console.warn('No meow', e) }
   }
 
   /** Plays one of nenek's recorded lines, cutting off any line still going. */

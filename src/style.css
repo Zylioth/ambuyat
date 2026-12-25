@@ -33,7 +33,7 @@ button:disabled{cursor:not-allowed;background:#cbbfa9;color:#4c4034;box-shadow:n
 h1:focus-visible{outline:none;box-shadow:none}
 
 /* Start: a painted house sign hung from the roof. */
-.start>.icon{align-self:flex-end}
+.corner{display:flex;justify-content:flex-end;gap:10px}
 .board{position:relative;align-self:center;margin:2px 0 0;padding:15px 26px 11px;border-radius:18px;background:var(--teal);color:var(--cream);font-size:clamp(38px,12vw,54px);font-weight:800;line-height:1;text-align:center;white-space:nowrap;box-shadow:inset 0 0 0 4px var(--teal),inset 0 0 0 6px var(--cream),0 6px 0 var(--deep)}
 .board::before,.board::after{content:"";position:absolute;bottom:100%;width:4px;height:160px;background:var(--deep)}
 .board::before{left:16%}.board::after{right:20%}
@@ -124,7 +124,7 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
 #badgeList{margin:0;padding:0 10px 0 0;list-style:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;text-align:left;display:grid;gap:4px}
 #badgeList li{display:flex;gap:12px;align-items:center;min-height:54px;padding:4px 0}#badgeList div{flex:1}#badgeList b,#badgeList span{display:block;line-height:1.15}#badgeList span{font-size:14px;color:#6b5540}
 #badgeList i{font-style:normal;font-size:14px;font-weight:700;color:#6b5540}#badgeList .won i{color:var(--leaf)}
-#openPlates{align-self:flex-end;margin-top:10px}#openPlates canvas{width:40px;height:40px}
+#openPlates{align-self:flex-end;margin-top:10px;display:flex;align-items:center;gap:6px;min-height:48px;padding:4px 14px 4px 6px;border-radius:24px;font-size:15px}#openPlates canvas{width:40px;height:40px}
 #plates{text-align:center}#plates p{margin:6px 0 12px}#plates .main{width:100%}
 #plateList{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:14px}
 #plateList button{flex:0 0 calc((100% - 16px)/3);display:grid;justify-items:center;align-content:start;padding:8px 2px 6px;background:#fffaf0;box-shadow:none;line-height:1.15}
@@ -138,6 +138,7 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
 #leave{text-align:center}#leave p{margin:8px 0 16px}#leave .main{min-height:48px;font-size:16px}
 #settings{display:none;gap:14px}#settings[open]{display:grid}
 #settings button:not(.main){background:#f1dfb8}
+#menuOnly{display:grid;gap:14px}#settings #newGame{color:var(--ember)}
 #volumes{display:grid;gap:8px}
 #volumes .slider{grid-template-columns:112px 1fr;align-items:center}
 #volumes label{display:grid;background:none;color:var(--ink);padding:0;font-size:15px;line-height:1.2}#volumes output{font-weight:500}
@@ -158,11 +159,16 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
   #result>img{height:120px}#reward img{height:60px}#reward:has(~#order:not([hidden])){display:none}
 }
 @media(max-width:350px){.tabs{gap:4px}.tabs button{padding-inline:3px;font-size:14px}.bar{gap:7px}.bubble{padding:6px 10px}#hint{font-size:16px;line-height:1.1}#dishes button{padding:6px 10px 5px}#dishes b{font-size:16px}#gauges{padding:6px 10px 11px}#stars{font-size:36px}}
+/* The oyen creeps in above the controls. */
+button.oyen{position:fixed;left:0;bottom:calc(120px + env(safe-area-inset-bottom));z-index:2;width:136px;height:auto;padding:0;background:none;box-shadow:none;will-change:transform}
+button.oyen:hover:enabled,button.oyen:active:enabled{background:none;box-shadow:none}
+button.oyen img{display:block;width:100%;pointer-events:none;filter:drop-shadow(0 6px 4px rgb(43 26 16/.35))}
 /* Welcome, what is new and how to install. */
 #note{text-align:center}#note[open]{display:flex;flex-direction:column;gap:12px;max-height:calc(100dvh - 32px - env(safe-area-inset-top))}
 #noteBody{min-height:0;overflow-y:auto;padding-bottom:2px;font-size:17px;text-align:left}#noteBody p{margin:0 0 10px}
 #noteBody ul,#noteBody ol{margin:0;padding-left:22px;display:grid;gap:8px}
 #noteBody li svg{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:var(--teal);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#noteBody h3{margin:12px 0 6px;font-size:18px;color:var(--teal)}#noteBody h3:first-child{margin-top:0}
 #noteBody button{width:100%;background:#f1dfb8;margin-bottom:4px}#noteBody [aria-pressed=true]{background:var(--teal);color:var(--cream)}
 #noteBody small{display:block;margin-top:10px;font-size:15px;color:#6b5540}
 #noteLater{flex:0 0 auto;background:#f1dfb8}
@@ -171,7 +177,7 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
   #plates{width:min(560px,calc(100vw - 32px));padding:14px 20px}#plates p{margin:2px 0 8px}#plateList{margin-bottom:10px}#plateList button{flex-basis:calc((100% - 32px)/5)}
   .start,.home,.cook{max-width:none}
   .cooknenek{top:3%;height:52%}.home .bubble::before{left:auto;right:-5px;bottom:24px}
-  .board{align-self:flex-start;font-size:32px;margin:0}.start>.icon{position:absolute;right:calc(16px + env(safe-area-inset-right))}
+  .board{align-self:flex-start;font-size:32px;margin:0}.corner{position:absolute;right:calc(16px + env(safe-area-inset-right))}
   #clock{align-self:flex-start}.bar,#gauges{width:min(250px,33vw)}.cook .bar img{display:none}.cook .bubble::before{display:none}.home .settings{position:absolute;right:calc(16px + env(safe-area-inset-right))}
   .gauge{flex-basis:100%}
   #controls,.menu{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:18px;width:min(230px,31vw)}

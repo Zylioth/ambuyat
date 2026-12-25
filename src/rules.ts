@@ -26,10 +26,10 @@ export const ordersFor = (n: number) => n ? PLATES[n - 1] : 0
 /** How many more orders until the next plate, or 0 once they are all won. */
 export const untilPlate = (orders: number) => Math.max(0, (PLATES.find((n) => n > orders) ?? orders) - orders)
 
-export const BADGES = ['first', 'table', 'stars', 'fast', 'points', 'orders', 'scolded', 'allScolds'] as const
+export const BADGES = ['first', 'table', 'stars', 'fast', 'points', 'orders', 'cat', 'scolded', 'allScolds'] as const
 export type BadgeId = (typeof BADGES)[number]
 /** What the badges look at: saved bests, finished orders, how many different scoldings were heard, and the dish just cooked. */
-export type Kitchen = { stars: Record<DishId, number>; points: Record<DishId, number>; orders: number; heard: number; now: { dish: DishId; stars: number; seconds: number } }
+export type Kitchen = { stars: Record<DishId, number>; points: Record<DishId, number>; orders: number; heard: number; now: { dish: DishId; stars: number; seconds: number; shooed?: boolean } }
 export function wonBadges({ stars, points: best, orders, heard, now }: Kitchen): BadgeId[] {
   const all = Object.values(stars)
   const won: Record<BadgeId, boolean> = {
@@ -39,6 +39,7 @@ export function wonBadges({ stars, points: best, orders, heard, now }: Kitchen):
     fast: now.dish === 'ambuyat' && now.stars >= 4 && now.seconds <= 55,
     points: Object.values(best).some((n) => n >= 950),
     orders: orders >= 7,
+    cat: !!now.shooed,
     scolded: now.stars === 1,
     allScolds: heard >= 5,
   }

@@ -16,7 +16,7 @@ import { PLATE_COUNT, platePicture } from './plates.ts'
 import { ambuyatLook, panggangLook, penyaramLook, wajidLook } from './look.ts'
 import { setUpShare, type Shared } from './share.ts'
 import { countVisit } from './visit.ts'
-import { canAdd, installed, ios, popUp, setUpNews, showHomeSteps, updateReady } from './news.ts'
+import { canAdd, installed, ios, popUp, setUpNews, showHomeSteps, showNotes, updateReady } from './news.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -244,16 +244,19 @@ function start() {
     $('settingsTitle').textContent = dish ? s.paused : s.settings
     $('done').textContent = dish ? s.resume : s.done
     $('cooking').hidden = !dish
+    // Changing language or wiping progress belongs on the menu, not in the middle of a dish.
+    $('menuOnly').hidden = !!dish
     settings.showModal()
   })
   $('done').addEventListener('click', () => settings.close())
   const fresh = $<HTMLDialogElement>('fresh')
-  $('newGame').addEventListener('click', () => fresh.showModal())
+  $('newGame').addEventListener('click', () => { settings.close(); fresh.showModal() })
   $('keep').addEventListener('click', () => fresh.close())
   $('erase').addEventListener('click', () => { best.clear(); fresh.close(); showTable('start') })
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
   setUpNews(best.any() || store.get('visit.day') !== null || store.get('news') !== null, relabel, () => void sound.say('hello'))
   setUpBoard(); setUpBadges(); countVisit()
+  for (const b of document.querySelectorAll('.news')) b.addEventListener('click', showNotes)
   $('install').hidden = !canAdd()
   $('install').addEventListener('click', () => showHomeSteps(best.any()))
   // An iPhone cannot make a page full screen; its home screen icon does that instead.
@@ -299,7 +302,7 @@ function start() {
     $('comment').textContent = shout ? t().scold[shout] : r.nenek
     if (shout) badges.heard(shout)
     const each = (get: (id: DishId) => number) => Object.fromEntries(DISHES.map(({ id }) => [id, get(id)])) as Record<DishId, number>
-    const fresh = badges.check({ stars: each(best.get), points: each(best.points), orders: orders.count(), now: { dish: open, stars: r.stars, seconds } })
+    const fresh = badges.check({ stars: each(best.get), points: each(best.points), orders: orders.count(), now: { dish: open, stars: r.stars, seconds, shooed: r.shooed } })
     $('order').hidden = !filled && !missed && !fresh.length
     $('order').classList.toggle('missed', !!missed && !fresh.length)
     $('order').textContent = [filled && (plate > before ? t().ui.orderPlate.replace('{n}', t().ui.plateNames[plate]) : left ? t().ui.morePlates.replace('{n}', String(left)) : t().ui.orderDone), !fresh.length && missed && t().ui.orderMissed.replace('{n}', missed), fresh.length && t().ui.newBadge.replace('{n}', fresh.join(', '))].filter(Boolean).join(' ')

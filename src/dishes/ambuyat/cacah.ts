@@ -19,6 +19,34 @@ const TOP = 0.36 * CACAH_SCALE
 /** How much lower things lie in the bowl while it is still dry, before the tempoyak goes in. */
 const DRY = 0.22 * CACAH_SCALE
 
+/** Height of the bowl's inside at a distance from its middle, and of the surface once the tempoyak is in, both as Blender modelled them. */
+const INSIDE = [[0, 0.1], [0.2, 0.128], [0.35, 0.165], [0.45, 0.222], [0.5, 0.29], [0.56, 0.43]], SURFACE = 0.318
+function inside(r: number) {
+  let i = 1
+  while (i < INSIDE.length - 1 && r > INSIDE[i][0]) i++
+  const [r0, y0] = INSIDE[i - 1], [r1, y1] = INSIDE[i]
+  return y0 + (y1 - y0) * Math.min(1, Math.max(0, (r - r0) / (r1 - r0)))
+}
+/** The pounded pieces are modelled floating on the full bowl. This spreads them and, while it is dry, lays each bit on the bowl itself. */
+function layer(mesh: THREE.Mesh) {
+  mesh.geometry = mesh.geometry.clone()
+  const at = mesh.geometry.attributes.position, full = at.array.slice()
+  let was = ''
+  return (spread: number, dry: number) => {
+    const now = `${spread.toFixed(3)} ${dry.toFixed(3)}`
+    if (now === was) return
+    was = now
+    for (let i = 0; i < at.count; i++) {
+      const x = full[i * 3] * spread, z = full[i * 3 + 2] * spread
+      at.setXYZ(i, x, full[i * 3 + 1] - dry * (SURFACE - 0.006 - inside(Math.hypot(x, z))), z)
+    }
+    at.needsUpdate = true
+    mesh.geometry.computeBoundingSphere()
+  }
+}
+/** The same, for something lying in the bowl of the scene. */
+const floor = (r: number) => 0.05 + inside(r / CACAH_SCALE) * CACAH_SCALE
+
 /** Drop in chillies, pound them with the shallot, work in the tempoyak, then squeeze the lime. */
 export function cacahStep(host: StepHost): Step {
   const s = t().ambuyat, look = ambuyatLook.now()!, root = new THREE.Group()
@@ -26,7 +54,8 @@ export function cacahStep(host: StepHost): Step {
   cacah.root.scale.setScalar(CACAH_SCALE)
   cacah.root.position.y = 0.05
   for (const part of [cacah.sauce, cacah.paste, cacah.rings, cacah.shallot, cacah.lime]) part.visible = false
-  cacah.rings.position.y = cacah.shallot.position.y = -DRY / CACAH_SCALE
+  const pieces = [cacah.rings, cacah.shallot].map((part) => layer(part as THREE.Mesh))
+  let dry = 1
   pestle.visible = false
   const rest = cacah.lime.position.clone()
   const juice = new THREE.MeshStandardMaterial({ color: '#f4d64e', roughness: 0.1, transparent: true, opacity: 0.85 })
@@ -124,22 +153,22 @@ export function cacahStep(host: StepHost): Step {
       // Whole chillies drop in, then break down with each strike.
       const squash = strikes / STRIKES
       whole.forEach((c, i) => {
-        c.position.y += (TOP - DRY + 0.06 + (i % 3) * 0.04 - c.position.y) * Math.min(1, dt * 9)
+        // High enough that the far end, up the side of the bowl, stays above it.
+        c.position.y += (floor(Math.hypot(c.position.x, c.position.z) + 0.36) + (i % 3) * 0.03 - c.position.y) * Math.min(1, dt * 9)
         c.scale.set(CHILLI, CHILLI * (1 - squash * 0.5), CHILLI * (1 + squash * 0.5))
       })
-      cacah.rings.scale.setScalar(0.45 + squash * 0.55)
-      cacah.shallot.scale.setScalar(0.6 + squash * 0.4)
       burst = Math.max(0, burst - dt)
       bits.forEach((b, i) => {
         b.visible = burst > 0
         const p = 1 - burst / 0.35, a = i * 2.1 + strikes, r = 0.15 + p * (0.35 + (i % 3) * 0.12)
-        b.position.set(Math.cos(a) * r, TOP - DRY + 0.08 + Math.sin(p * Math.PI) * (0.25 + (i % 4) * 0.08), Math.sin(a) * r)
+        b.position.set(Math.cos(a) * r, floor(r) + 0.03 + Math.sin(p * Math.PI) * (0.25 + (i % 4) * 0.08), Math.sin(a) * r)
         b.rotation.set(p * 7 + i, i, p * 5)
       })
 
       // The pounded pieces rise with the tempoyak.
-      const lift = phase === 'chilli' || phase === 'pound' ? -DRY / CACAH_SCALE : 0
-      for (const part of [cacah.rings, cacah.shallot]) part.position.y += (lift - part.position.y) * Math.min(1, dt * 5)
+      dry += ((phase === 'chilli' || phase === 'pound' ? 1 : 0) - dry) * Math.min(1, dt * 5)
+      pieces[0](0.45 + squash * 0.55, dry)
+      pieces[1](0.6 + squash * 0.4, dry)
 
       striking = Math.max(0, striking - dt)
       pestle.visible = phase === 'pound' || phase === 'mix'

@@ -59,12 +59,12 @@
   <canvas id="stage"></canvas>
 
   <section class="start" aria-labelledby="name">
-    <button class="settings icon" type="button" data-l="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9m6 0h3M3 17h3m6 0h9M12 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg></button>
+    <div class="corner"><button class="news icon" type="button" data-l="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5zM7 14l1.500 6h3L10 15.500M19.500 9.500a4 4 0 0 1 0 5"/></svg></button><button class="settings icon" type="button" data-l="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9m6 0h3M3 17h3m6 0h9M12 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg></button></div>
     <h1 id="name" class="board">%NAME%</h1>
     <div class="menu">
       <button id="update" type="button" data-t="update" hidden></button>
       <button id="play" type="button" class="main" data-t="play"></button>
-      <div class="row"><button id="openBoard" type="button" data-t="board"></button><button id="openBadges" type="button" data-t="badges"></button><button id="lang" type="button"></button><button id="newGame" type="button" data-t="newGame"></button><button id="install" type="button" data-t="addHome" hidden></button></div>
+      <div class="row"><button id="openBoard" type="button" data-t="board"></button><button id="openBadges" type="button" data-t="badges"></button><button id="install" type="button" data-t="addHome" hidden></button></div>
     </div>
   </section>
 
@@ -74,7 +74,7 @@
       <h1 id="title" class="bubble"></h1>
       <button class="settings icon" type="button" data-l="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9m6 0h3M3 17h3m6 0h9M12 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/></svg></button>
     </div>
-    <button id="openPlates" class="icon" type="button" data-l="plates"><canvas width="96" height="96" aria-hidden="true"></canvas></button>
+    <button id="openPlates" type="button"><canvas width="96" height="96" aria-hidden="true"></canvas><span data-t="plates"></span></button>
     <div id="dishes"></div>
   </section>
 
@@ -106,6 +106,7 @@
   <div id="volumes"></div>
   <button id="sound" type="button"></button>
   <button id="full" type="button" hidden></button>
+  <div id="menuOnly"><button id="lang" type="button"></button><button id="newGame" type="button" data-t="newGame"></button></div>
   <div id="cooking" class="row"><button id="restart" type="button" data-t="restart"></button><button id="menu" type="button" data-t="menu"></button></div>
   <button id="done" type="button" class="main" autofocus></button>
 </dialog>

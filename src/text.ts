@@ -17,7 +17,7 @@ type Text = {
   board: Record<DishId, string>
   nameFaults: Record<'length' | 'letters' | 'rude' | 'taken', string>
   badges: Record<BadgeId, [name: string, how: string]>
-  ui: Record<'badges' | 'won' | 'notWon' | 'secret' | 'secretNote' | 'newBadge' | 'share' | 'savePicture' | 'noShare' | 'dare' | 'dareBad' | 'shareText' | 'board' | 'overall' | 'week' | 'ever' | 'emptyBoard' | 'noBoard' | 'nickname' | 'joinNote' | 'join' | 'save' | 'rename' | 'remove' | 'leaveAsk' | 'leaveWarn' | 'placed' | 'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'music' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'update' | 'score' | 'time' | 'record' | 'orderScore' | 'orderTime' | 'orderDone' | 'orderPlate' | 'orderMissed' | 'morePlates' | 'plates' | 'platesNote' | 'plateLeft' | 'plateOn' | 'newGame' | 'newGameAsk' | 'newGameWarn' | 'cancel' | 'erase' | 'retry' | 'fullOn' | 'fullOff' | 'addHome' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[]; plateNames: string[] }
+  ui: Record<'badges' | 'won' | 'notWon' | 'secret' | 'secretNote' | 'newBadge' | 'share' | 'savePicture' | 'noShare' | 'dare' | 'dareBad' | 'shareText' | 'board' | 'overall' | 'week' | 'ever' | 'emptyBoard' | 'noBoard' | 'nickname' | 'joinNote' | 'join' | 'save' | 'rename' | 'remove' | 'leaveAsk' | 'leaveWarn' | 'placed' | 'pause' | 'paused' | 'resume' | 'settings' | 'done' | 'music' | 'river' | 'cooking' | 'voice' | 'wait' | 'play' | 'back' | 'menu' | 'restart' | 'sound' | 'language' | 'on' | 'off' | 'again' | 'update' | 'score' | 'time' | 'record' | 'orderScore' | 'orderTime' | 'orderDone' | 'orderPlate' | 'orderMissed' | 'morePlates' | 'plates' | 'platesNote' | 'plateLeft' | 'plateOn' | 'newGame' | 'newGameAsk' | 'newGameWarn' | 'cancel' | 'erase' | 'retry' | 'fullOn' | 'fullOff' | 'addHome' | 'notes' | 'shoo' | 'catHere' | 'catGone' | 'catStole' | 'loading' | 'noWebgl' | 'noDish' | 'stars', string> & { levels: string[]; plateNames: string[] }
   ambuyat: {
     heat: string; water: string; pour: string; potDone: string; addChilli: string; pound: string; spice: string; mixed: string; lime: string; wound: string; lift: string; coated: string
     steps: [string, string, string, string]; stages: [string, string, string, string]
@@ -60,7 +60,7 @@ const en: Text = {
   nameFaults: { length: 'Use 2 to 14 letters.', letters: 'Use letters and numbers only.', rude: 'Nenek does not like that name.', taken: 'That name is taken.' },
   badges: {
     first: ['First bowl', 'Finish your first dish.'], table: ['Full table', 'Cook every dish.'], stars: ['Five-star cook', 'Get 5 stars on every dish.'], fast: ['Fast hands', 'Ambuyat in 55 seconds, with 4 stars.'],
-    points: ['Almost perfect', 'Score 950 on any dish.'], orders: ["Nenek's favourite", 'Finish 7 orders.'], scolded: ['Palui!', 'Get 1 star. Well done, I suppose.'], allScolds: ['Thick skin', 'Heard every scolding nenek has.'],
+    points: ['Almost perfect', 'Score 950 on any dish.'], orders: ["Nenek's favourite", 'Finish 7 orders.'], cat: ['Cat chaser', 'Shoo the oyen off the table.'], scolded: ['Palui!', 'Get 1 star. Well done, I suppose.'], allScolds: ['Thick skin', 'Heard every scolding nenek has.'],
   },
   ui: {
     badges: 'Badges', won: 'Won', notWon: 'Not yet', secret: 'Secret badge', secretNote: 'Nenek knows. Nenek will not say.', newBadge: 'New badge: {n}', share: 'Share', savePicture: 'Save picture', noShare: 'Could not share. Try saving the picture.', dare: 'Beat my score!', dareBad: 'Can you do better?', shareText: 'I scored {n} for {dish} in Dapur Nenek. Can you beat me?',
@@ -69,7 +69,7 @@ const en: Text = {
     play: 'Start cooking', back: 'Back', menu: 'Menu', restart: 'Start over', sound: 'Sound', language: 'Language', on: 'on', off: 'off',
     again: 'Make another', score: 'Score', time: 'Time', record: 'New record!',
     orderScore: 'I want {dish}. Score {n}!', orderTime: 'I want {dish}. 4 stars within {n}!', orderDone: 'Order done!', orderPlate: 'Order done! New plate: {n}.', orderMissed: 'Not yet! {n}', morePlates: 'Order done! {n} more for a new plate.', plates: 'Plates', platesNote: "Finish nenek's orders to win more.", plateLeft: '{n} to go', plateOn: 'In use', plateNames: ['Blue rim', 'Flowers', 'Orange glass', 'Speckled', 'Rooster'],
-    newGame: 'New game', newGameAsk: 'Start a new game?', newGameWarn: 'This deletes all your stars, scores, plates and badges. You cannot undo it.', cancel: 'Cancel', erase: 'Delete', update: 'New version. Refresh', retry: 'Try again', fullOn: 'Full screen', fullOff: 'Leave full screen', addHome: 'Add to home screen',
+    newGame: 'Delete my progress', newGameAsk: 'Delete your progress?', newGameWarn: 'This deletes all your stars, scores, plates and badges. You cannot undo it.', cancel: 'Cancel', erase: 'Delete', update: 'New version. Refresh', retry: 'Try again', fullOn: 'Full screen', fullOff: 'Leave full screen', addHome: 'Add to home screen', notes: 'Patch notes', shoo: 'Shoo the cat', catHere: 'Eh, it is that oyen!', catGone: 'There, it ran off!', catStole: 'Oh no, it ate it!',
     loading: 'Loading',
     noWebgl: 'This browser could not start 3D. Try the latest Chrome or Safari.',
     noDish: 'Could not load this dish. Check your internet and try again.',
@@ -180,7 +180,7 @@ const ms: Text = {
   nameFaults: { length: 'Gunakan 2 hingga 14 huruf.', letters: 'Gunakan huruf dan nombor sahaja.', rude: 'Nenek inda suka nama atu.', taken: 'Nama ini sudah digunakan.' },
   badges: {
     first: ['Masakan pertama', 'Siapkan masakan pertama awda.'], table: ['Meja penuh', 'Masak semua makanan.'], stars: ['Lima bintang', '5 bintang untuk semua makanan.'], fast: ['Tangan laju', 'Ambuyat dalam 55 saat, 4 bintang.'],
-    points: ['Hampir sempurna', 'Skor 950 untuk mana-mana makanan.'], orders: ['Cucu kesayangan', 'Siapkan 7 order nenek.'], scolded: ['Palui!', 'Dapat 1 bintang. Tahniah jua.'], allScolds: ['Telinga tebal', 'Sudah dengar semua marah nenek.'],
+    points: ['Hampir sempurna', 'Skor 950 untuk mana-mana makanan.'], orders: ['Cucu kesayangan', 'Siapkan 7 order nenek.'], cat: ['Halau oyen', 'Halau oyen dari meja.'], scolded: ['Palui!', 'Dapat 1 bintang. Tahniah jua.'], allScolds: ['Telinga tebal', 'Sudah dengar semua marah nenek.'],
   },
   ui: {
     badges: 'Badge', won: 'Dapat', notWon: 'Belum', secret: 'Badge rahsia', secretNote: 'Nenek tahu, tapi nenek diam.', newBadge: 'Badge baru: {n}', share: 'Share', savePicture: 'Simpan gambar', noShare: 'Tidak dapat share. Cuba simpan gambar.', dare: 'Lawan skor aku!', dareBad: 'Kau boleh buat lagi bagus?', shareText: 'Aku dapat {n} masak {dish} di Dapur Nenek. Boleh lawan?',
@@ -189,7 +189,7 @@ const ms: Text = {
     play: 'Mula memasak', back: 'Kembali', menu: 'Menu', restart: 'Mula semula', sound: 'Bunyi', language: 'Bahasa', on: 'on', off: 'off',
     again: 'Masak lagi', score: 'Skor', time: 'Masa', record: 'Rekod baru!',
     orderScore: 'Nenek mau {dish}. {n} skor!', orderTime: 'Nenek mau {dish}. 4 bintang dalam {n}!', orderDone: 'Order siap!', orderPlate: 'Order siap! Pinggan baru: {n}.', orderMissed: 'Belum lagi! {n}', morePlates: 'Order siap! Lagi {n} untuk pinggan baru.', plates: 'Pinggan', platesNote: 'Siapkan order nenek untuk dapat pinggan baru.', plateLeft: 'Lagi {n}', plateOn: 'Dipakai', plateNames: ['Tepi biru', 'Bunga', 'Kaca oren', 'Berbintik', 'Ayam'],
-    newGame: 'Game baru', newGameAsk: 'Mula game baru?', newGameWarn: 'Semua bintang, skor, pinggan dan badge akan dipadam dan tidak boleh dikembalikan.', cancel: 'Batal', erase: 'Padam', update: 'Ada versi baru. Refresh', retry: 'Cuba lagi', fullOn: 'Full screen', fullOff: 'Tutup full screen', addHome: 'Add to Home Screen',
+    newGame: 'Padam simpanan', newGameAsk: 'Padam simpanan awda?', newGameWarn: 'Semua bintang, skor, pinggan dan badge akan dipadam dan tidak boleh dikembalikan.', cancel: 'Batal', erase: 'Padam', update: 'Ada versi baru. Refresh', retry: 'Cuba lagi', fullOn: 'Full screen', fullOff: 'Tutup full screen', addHome: 'Add to Home Screen', notes: 'Patch notes', shoo: 'Halau kucing', catHere: 'Eh eh, si oyen ani!', catGone: 'Nah, lari tia ia!', catStole: 'Adedeh, dimakannya tia!',
     loading: 'Loading',
     noWebgl: 'Browser ini tidak dapat membuka 3D. Gunakan Chrome atau Safari yang terbaru.',
     noDish: 'Tiada internet. Cuba lagi sebentar.',

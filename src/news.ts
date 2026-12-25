@@ -1,16 +1,25 @@
 // The welcome for a first visit, what changed in an update, and how to put the game on the home screen.
 import { lang, setLang, store } from './text.ts'
 
-/** Shown once to players after each release. Change both, and copy the lines into the Notion patch notes. */
-export const VERSION = '1.2'
-const NEWS = {
-  en: ['Penyaram is on the table.', 'Ambuyat: make your own cacah, then twirl and dip.', 'Nenek has new things to say.', 'Redo a step that goes wrong.'],
-  ms: ['Penyaram sudah ada di meja.', 'Ambuyat: buat cacah sendiri, gulung dan cacah.', 'Nenek ada ayat baru.', 'Buli cuba lagi kalau salah.'],
-}
+/** Every release, newest first. Add one at the top for each release, and copy its lines into the Notion patch notes. */
+const NOTES: { version: string; en: string[]; ms: string[] }[] = [
+  { version: '1.2.1', en: ['Watch out for the oyen! Tap it away before it gets a bite.', 'New badge: Cat chaser.', 'All patch notes are now on the menu.', 'Tidier menus. Language is now in Settings.', 'Fixed: chilli pieces fell through the cacah bowl.'], ms: ['Jaga-jaga, ada oyen! Ketuk ia sebelum ia makan.', 'Badge baru: Halau oyen.', 'Semua patch notes ada di menu.', 'Menu lebih kemas. Bahasa ada di Settings.', 'Dibetulkan: cili tembus mangkuk cacah.'] },
+  { version: '1.2', en: ['Penyaram is on the table.', 'Ambuyat: make your own cacah, then twirl and dip.', 'Nenek has new things to say.', 'Redo a step that goes wrong.'], ms: ['Penyaram sudah ada di meja.', 'Ambuyat: buat cacah sendiri, gulung dan cacah.', 'Nenek ada ayat baru.', 'Buli cuba lagi kalau salah.'] },
+  { version: '1.0', en: ["Win new plates from nenek's orders, and choose one."], ms: ['Dapatkan pinggan baru dari order nenek, dan pilih satu.'] },
+  { version: '0.7', en: ['8-bit "Dang Mengalai" music.'], ms: ['Lagu "Dang Mengalai" 8-bit.'] },
+  { version: '0.6', en: ['Online leaderboard and 8 badges.', 'Share your score as a picture.'], ms: ['Leaderboard online dan 8 badge.', 'Share skor awda sebagai gambar.'] },
+  { version: '0.5', en: ["Score up to 1,000 points, with a timer and nenek's orders."], ms: ['Skor sampai 1,000 mata, ada timer dan order nenek.'] },
+  { version: '0.4', en: ['Better-looking food and new menus.'], ms: ['Makanan lebih cantik dan menu baru.'] },
+  { version: '0.3', en: ['Nenek has a voice.', 'Real cooking sounds.'], ms: ['Nenek sudah bersuara.', 'Bunyi masak yang sebenar.'] },
+  { version: '0.2', en: ['Wajid Temburong and pulut panggang.', 'English and Malay.'], ms: ['Wajid Temburong dan pulut panggang.', 'Bahasa Inggeris dan Melayu.'] },
+  { version: '0.1', en: ['The first ambuyat.'], ms: ['Ambuyat pertama.'] },
+]
+/** The newest release, shown once to players who had an older one. */
+export const VERSION = NOTES[0].version
 
 const WORDS = {
   en: {
-    ok: 'OK', next: 'Next', skip: 'Skip', later: 'Later', done: 'Start',
+    ok: 'OK', notes: 'Patch notes', next: 'Next', skip: 'Skip', later: 'Later', done: 'Start',
     newTitle: "What's new in {v}",
     updateTitle: 'New version', update: 'A new version of the game is ready.', refresh: 'Refresh',
     welcome: 'Welcome!', hello: "Cook Bruneian dishes in nenek's kitchen.", pick: 'Choose your language.',
@@ -22,7 +31,7 @@ const WORDS = {
     inApp: 'You are inside another app. Open this page in Safari or Chrome first.', copy: 'Copy link', copied: 'Link copied',
   },
   ms: {
-    ok: 'OK', next: 'Seterusnya', skip: 'Skip', later: 'Nanti', done: 'Mula',
+    ok: 'OK', notes: 'Patch notes', next: 'Seterusnya', skip: 'Skip', later: 'Nanti', done: 'Mula',
     newTitle: 'Apa yang baru di {v}',
     updateTitle: 'Versi baru', update: 'Versi baru game ani sudah siap.', refresh: 'Refresh',
     welcome: 'Selamat datang!', hello: 'Masak makanan Brunei di dapur nenek.', pick: 'Pilih bahasa.',
@@ -57,6 +66,7 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, text = '', ...insid
   el.append(...inside)
   return el
 }
+const list = (lines: string[]) => make('ul', '', ...lines.map((s) => make('li', s)))
 const SHARE = 'M12 15V4M7.5 8L12 3.5L16.5 8M5 13v7h14v-7'
 const ADD = 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM12 8v8M8 12h8'
 const DOTS = 'M12 5h.01M12 12h.01M12 19h.01'
@@ -119,6 +129,12 @@ export function showHomeSteps(warn: boolean) {
   show([{ title: words().home, body: () => homeSteps(warn), ok: words().ok }])
 }
 
+/** The whole history, from the loudspeaker on the menu. */
+export function showNotes() {
+  show([{ title: words().notes, ok: words().ok, body: () => NOTES.flatMap((n) => [make('h3', n.version), list(n[lang])]) }])
+  $('noteBody').scrollTop = 0
+}
+
 function welcome(relabel: () => void) {
   const pages = () => {
     const w = words()
@@ -178,6 +194,6 @@ export function popUp() {
   if (!player) return welcome(redraw)
   show([{
     title: w.newTitle.replace('{v}', VERSION), ok: w.ok,
-    body: () => [make('ul', '', ...NEWS[lang].map((s) => make('li', s))), ...(canAdd() && ios ? [make('small', w.separate)] : [])],
+    body: () => [list(NOTES[0][lang]), ...(canAdd() && ios ? [make('small', w.separate)] : [])],
   }], seen)
 }

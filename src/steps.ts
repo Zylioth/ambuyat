@@ -2,6 +2,7 @@ import type { Framing } from './kitchen.ts'
 import * as THREE from 'three'
 import type { Dish, DishHost, Key, Result, TouchPhase } from './dish.ts'
 import { freeMemory } from './kitchen.ts'
+import { CAT_AFTER, Cat, planRaid } from './cat.ts'
 import { button } from './hud.ts'
 import { t } from './text.ts'
 
@@ -54,6 +55,11 @@ export function steppedDish<C extends string>(host: DishHost, plan: {
   let results: StepResult[] = [], leaving = 0, done: Result | null = null
   /** Good steps in a row, and what nenek is saying about the one just finished. */
   let streak = 0, said: string | undefined
+  /** The oyen: the step it visits, what nenek says about it, and whether it got its bite or was chased off. */
+  let cat: Cat | null = null, raidAt = -1, begun = false, since = 0, bitten = false, shooed = false
+  let catLine: string | undefined, catTalk = 0
+  const noCat = () => { cat?.remove(); cat = null; catLine = undefined; catTalk = 0 }
+  const talk = (line: string, seconds: number) => { catLine = line; catTalk = seconds }
 
   const swap = (view: THREE.Object3D) => {
     for (const old of [...root.children]) { root.remove(old); freeMemory(old) }
@@ -73,6 +79,7 @@ export function steppedDish<C extends string>(host: DishHost, plan: {
 
   function choose() {
     step = null; index = -1; results = []; leaving = 0; done = null; streak = 0; said = undefined
+    noCat(); raidAt = planRaid(plan.steps.length); begun = false; shooed = false
     pop.remove()
     if (!plan.choices) return go(0)
     swap(plan.cover!())
@@ -82,13 +89,17 @@ export function steppedDish<C extends string>(host: DishHost, plan: {
   function go(next: number) {
     index = next
     said = undefined
+    since = 0; bitten = false
     const mine = next, undo = plan.keep?.()
     host.gauges.replaceChildren(); host.controls.replaceChildren()
     step = plan.steps[next].make({
       ...host,
+      begin() { begun = true; host.begin() },
       finish(score, fault) {
         if (index !== mine || leaving) return
-        const kept = Math.min(1, Math.max(0, score)), before = streak
+        // Finishing in time sends the cat off; a bite already taken costs a star.
+        cat?.flee()
+        const kept = Math.min(1, Math.max(0, score - (bitten ? 0.2 : 0))), before = streak
         results.push({ score: kept, fault })
         leaving = PAUSE
         streak = kept >= GOOD ? streak + 1 : 0
@@ -132,12 +143,22 @@ export function steppedDish<C extends string>(host: DishHost, plan: {
   return {
     root,
     label: () => step?.label ?? plan.question!,
-    hint: () => said ?? step?.hint() ?? plan.question!,
-    saying: () => said,
-    touch(x, y, phase) { if (phase === 'down' && step) host.begin(); if (!leaving) step?.touch(x, y, phase) },
-    key(key) { if (key && step) host.begin(); if (!leaving || !key) step?.key(key) },
+    hint: () => said ?? catLine ?? step?.hint() ?? plan.question!,
+    saying: () => said ?? catLine,
+    touch(x, y, phase) { if (phase === 'down' && step) { begun = true; host.begin() }; if (!leaving) step?.touch(x, y, phase) },
+    key(key) { if (key && step) { begun = true; host.begin() }; if (!leaving || !key) step?.key(key) },
     frame(dt, time) {
       step?.frame(dt, time)
+      if (begun && index === raidAt && !leaving && (since += dt) > CAT_AFTER) {
+        raidAt = -1
+        cat = new Cat()
+        talk(t().ui.catHere, 3)
+        void host.sound.meow('mew'); void host.sound.say('cathere')
+      }
+      const news = cat?.frame(dt)
+      if (news === 'shooed') { shooed = true; talk(t().ui.catGone, 3); void host.sound.meow('yowl'); void host.sound.say('catgone') }
+      if (news === 'stole') { bitten = true; talk(t().ui.catStole, 3); void host.sound.meow('chomp'); void host.sound.say('catstole') }
+      if (catTalk > 0 && (catTalk -= dt) <= 0) catLine = undefined
       if (leaving && (leaving -= dt) <= 0) {
         leaving = 0
         pop.remove()
@@ -145,9 +166,9 @@ export function steppedDish<C extends string>(host: DishHost, plan: {
         else if (!done) { done = plan.judge(results); index = plan.steps.length; host.controls.replaceChildren(); showProgress() }
       }
     },
-    result() { const r = done; if (r) { done = null; leaving = 0 } return r },
+    result() { const r = done; if (!r) return r; done = null; leaving = 0; noCat(); return { ...r, shooed } },
     reset: choose,
-    dispose() { pop.remove(); host.sound.quiet(); host.gauges.replaceChildren(); host.controls.replaceChildren() },
+    dispose() { noCat(); pop.remove(); host.sound.quiet(); host.gauges.replaceChildren(); host.controls.replaceChildren() },
   }
 }
 
