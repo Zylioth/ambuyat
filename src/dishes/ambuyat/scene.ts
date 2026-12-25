@@ -25,6 +25,9 @@ export class AmbuyatScene {
   private level = levelFor(0)
   private pourShown = 0
   private liftTime = -1
+  /** How full the candas is while twirling a mouthful, 0 to 1. Null while the spoon is in the pot. */
+  wound: number | null = null
+  private spun = 0
 
   constructor(private kitchen: Kitchen) {
     const look = ambuyatLook.now()!
@@ -58,6 +61,13 @@ export class AmbuyatScene {
 
   lift() { this.liftTime = 0; this.stir.pos.lerp(new THREE.Vector2(0, 0), 0.35) }
 
+  /** Swaps the spoon and kettle for the candas, over a pot that is already cooked. */
+  wind(g: Goo) {
+    this.wound = 0
+    this.level = levelFor(g.water)
+    this.kettle.visible = false
+  }
+
   reset() {
     this.liftTime = -1
     this.candas.root.visible = false
@@ -76,6 +86,8 @@ export class AmbuyatScene {
     const lifting = this.liftTime >= 0
     if (lifting) this.liftTime += dt
     const up = lifting ? THREE.MathUtils.smoothstep(this.liftTime, SWAP_SECONDS + 0.35, 1.9) : 0
+    // A mouthful you wound yourself stays low enough to watch.
+    const rise = this.wound === null ? 1.75 : 1.2
 
     this.pourShown += (pour - this.pourShown) * Math.min(1, dt * 6)
     const flowing = this.pourShown > 0.02
@@ -86,12 +98,20 @@ export class AmbuyatScene {
     })
 
     const x = this.stir.pos.x * R, z = this.stir.pos.y * R
-    const tipY = this.level - 0.2 + up * 1.75
+    const tipY = this.level - 0.2 + up * rise
     // The spoon leaves and the candas comes in to wind up a mouthful.
     const swap = lifting ? THREE.MathUtils.smoothstep(this.liftTime, 0, SWAP_SECONDS) : 0
     this.stir.pose(this.spoon, R, tipY)
     this.spoon.position.x += swap * 2.6; this.spoon.position.y += swap * 2.2
-    this.spoon.visible = swap < 1
+    this.spoon.visible = swap < 1 && this.wound === null
+    if (this.wound !== null && !lifting) {
+      const { root, twirl } = this.candas
+      if (!this.kitchen.calm) this.spun += this.stir.speed * dt * 7
+      root.visible = true
+      root.position.set(x, this.level - 0.1, z)
+      root.rotation.set(0.1, this.spun, 0)
+      this.fill(twirl, this.wound, thick)
+    }
 
     this.kettle.position.set(POUR_AT.x * R - 0.05, 2.35, POUR_AT.y * R)
     this.kettle.rotation.z = -0.05 - this.pourShown * 0.5
@@ -105,7 +125,7 @@ export class AmbuyatScene {
       })
     } else this.stream.mesh.visible = false
 
-    if (lifting) this.stretch(x, tipY, z, up, thick, swap)
+    if (lifting) this.stretch(x, tipY + (this.wound === null ? 0 : 0.1), z, up, thick, this.wound === null ? swap : 1)
     if (tooFast && Math.random() < dt * 22) this.splash(x, z)
     for (const d of this.drops) if (d.mesh.visible) {
       d.v.y -= 9 * dt
@@ -121,17 +141,21 @@ export class AmbuyatScene {
     return this.liftTime > LIFT_SECONDS
   }
 
-  /** Thick goo stretches in long ropes. Thin goo snaps and drips. */
-  private stretch(x: number, tipY: number, z: number, up: number, thick: number, swap: number) {
-    const late = Math.max(0, this.liftTime - 0.9)
-    const wound = THREE.MathUtils.smoothstep(this.liftTime, SWAP_SECONDS * 0.7, 1.5)
-    const { root, twirl } = this.candas
-    root.visible = true
-    root.position.set(x - (1 - swap) * 1.2, tipY + (1 - swap) * 2, z)
-    root.rotation.set(0.1, this.kitchen.calm ? 0 : wound * Math.PI * 3, 0)
+  private fill(twirl: THREE.Object3D, wound: number, thick: number) {
     // Runny ambuyat slides straight off.
     twirl.visible = thick > 0.25 && wound > 0.02
     twirl.scale.set(wound, 0.4 + wound * 0.6, wound).multiplyScalar(0.55 + thick * 0.55)
+  }
+
+  /** Thick goo stretches in long ropes. Thin goo snaps and drips. */
+  private stretch(x: number, tipY: number, z: number, up: number, thick: number, swap: number) {
+    const late = Math.max(0, this.liftTime - 0.9)
+    const wound = this.wound ?? THREE.MathUtils.smoothstep(this.liftTime, SWAP_SECONDS * 0.7, 1.5)
+    const { root, twirl } = this.candas
+    root.visible = true
+    root.position.set(x - (1 - swap) * 1.2, tipY + (1 - swap) * 2, z)
+    root.rotation.set(0.1, this.wound !== null ? this.spun : this.kitchen.calm ? 0 : wound * Math.PI * 3, 0)
+    this.fill(twirl, wound, thick)
     this.strands.forEach((s, i) => {
       const main = i === 0
       const waist = (main ? 0.15 : 0.035) * thick - late * (0.16 - thick * 0.135) * (main ? 0.6 : 0.35)

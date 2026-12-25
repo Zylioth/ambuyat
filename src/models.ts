@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { platePicture } from './plates.ts'
-import { gelMaterial, grilledMaterial, type AmbuyatLook, type PanggangLook, type WajidLook } from './look.ts'
+import { gelMaterial, grilledMaterial, type AmbuyatLook, type PanggangLook, type PenyaramLook, type WajidLook } from './look.ts'
 
 // Placeholder shapes. Each function can be swapped for a Blender GLB later.
 export const BOWL_R = 1.5
@@ -142,7 +142,7 @@ export function makePlate(color: string) {
 }
 
 /** A piece made in Blender, wearing its painted picture. */
-const painted = (look: AmbuyatLook, part: 'cacah' | 'chilli' | 'candas', roughness = 0.4) =>
+const painted = (look: AmbuyatLook, part: keyof AmbuyatLook['shapes'], roughness = 0.4) =>
   shadowed(new THREE.Mesh(look.shapes[part], std('#d6d2cc', roughness, { map: look.props })))
 
 /** Bamboo candas with its tip at the origin, pointing up. The wound mouthful shows once there is some. */
@@ -153,12 +153,42 @@ export function makeCandas(look: AmbuyatLook) {
   return { root, twirl }
 }
 
+/** Blender's cacah in pieces, so it can be shown being made. The paste is the tempoyak before the chilli is worked in. */
+export function makeCacah(look: AmbuyatLook) {
+  const root = new THREE.Group()
+  const bowl = painted(look, 'cacahBowl'), sauce = painted(look, 'sauce', 0.25), rings = painted(look, 'rings', 0.3)
+  const shallot = painted(look, 'shallot'), lime = painted(look, 'lime')
+  const paste = new THREE.Mesh(look.shapes.sauce.clone(), std('#d9a93c', 0.35, { transparent: true }))
+  paste.position.y = 0.004
+  // The lime turns over and is squeezed about its own middle.
+  lime.geometry = lime.geometry.clone()
+  lime.geometry.computeBoundingBox()
+  lime.geometry.boundingBox!.getCenter(lime.position)
+  lime.geometry.center()
+  root.add(bowl, sauce, paste, rings, shallot, lime)
+  return { root, sauce, paste, rings, shallot, lime }
+}
+
+/** One whole chilli, lying flat with its middle at the origin. */
+export function makeChilli(look: AmbuyatLook) {
+  const g = new THREE.Group(), geometry = look.shapes.chilli.clone().center()
+  g.add(shadowed(new THREE.Mesh(geometry, std('#d6d2cc', 0.3, { map: look.props }))))
+  return g
+}
+
+/** A stone pestle with its working end at the origin. */
+export function makePestle() {
+  const points = [[0, 0], [0.13, 0.03], [0.17, 0.14], [0.1, 0.34], [0.085, 0.95], [0.12, 1.1], [0, 1.14]]
+  return shadowed(new THREE.Mesh(new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), 24), std('#8d857a', 0.85)))
+}
+
 /** Blender's cacah, chillies and woven mat. */
 export function makePaintedSides(look: AmbuyatLook) {
   const g = new THREE.Group()
-  const cacah = painted(look, 'cacah', 0.4), chilli = painted(look, 'chilli', 0.3)
+  const cacah = makeCacah(look), chilli = painted(look, 'chilli', 0.3)
+  cacah.paste.visible = false
   chilli.position.set(-0.95, 0.06, 0.05)
-  g.add(cacah, chilli)
+  g.add(cacah.root, chilli)
   return g
 }
 export function makePaintedMat(look: AmbuyatLook) {
@@ -444,5 +474,66 @@ export function makePaintedPanggang(look: PanggangLook) {
   )
   open.scale.setScalar(0.66); open.position.set(0, 0.03, 0.36); open.rotation.y = 0.2
   g.add(open)
+  return shadowed(g)
+}
+
+/** Blender's penyaram, which can be poured to any size, pushed out of round, puffed and browned. */
+export function makePenyaram(look: PenyaramLook) {
+  const geometry = look.shapes.penyaram.clone(), at = geometry.attributes.position
+  const risen = Float32Array.from(at.array)
+  const brown = { value: 1 }
+  const material = std('#ffffff', 0.45, { map: look.skin })
+  material.onBeforeCompile = (s) => {
+    s.uniforms.uBrown = brown
+    // Pale batter first, golden as it fries, then dark and black if left in.
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uBrown;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec3 batter = vec3(.55, .33, .12);
+        diffuseColor.rgb = mix(batter, diffuseColor.rgb * mix(1.35, 1., smoothstep(.45, .75, uBrown)), smoothstep(.1, .65, uBrown));
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.12, .08, .06), smoothstep(.85, 1.2, uBrown));`)
+  }
+  const mesh = shadowed(new THREE.Mesh(geometry, material)), turn = new THREE.Group(), root = new THREE.Group()
+  turn.add(mesh); root.add(turn)
+  let puffed = -1
+  return {
+    root,
+    /** radius in scene units; wobble stretches it out towards angle. */
+    shape(radius: number, wobble: number, angle: number) {
+      const scale = radius / 0.6, stretch = 1 + Math.min(0.6, Math.max(0, wobble - 0.12) * 0.7)
+      turn.rotation.y = -angle
+      turn.scale.set(scale * stretch, scale, scale)
+      turn.position.x = Math.cos(angle) * radius * (stretch - 1) * 0.6
+      turn.position.z = Math.sin(angle) * radius * (stretch - 1) * 0.6
+      mesh.rotation.y = angle
+    },
+    cook(colour: number, puff: number) {
+      brown.value = colour
+      if (Math.abs(puff - puffed) < 0.005) return
+      puffed = puff
+      for (let i = 0; i < at.count; i++) { const y = risen[i * 3 + 1]; at.setY(i, y > 0.03 ? 0.03 + (y - 0.03) * (0.08 + puff * 0.92) : y) }
+      at.needsUpdate = true
+      geometry.computeVertexNormals()
+    },
+  }
+}
+
+/** A plate of penyaram for nenek's table. */
+export function makePenyaramPlate(look?: PenyaramLook) {
+  const g = new THREE.Group()
+  g.add(makeEnamelPlate())
+  const spots = [[-0.34, 0.14, -0.2], [0.34, 0.14, -0.18], [0, 0.14, 0.34], [0, 0.27, -0.04]]
+  spots.forEach(([x, y, z], i) => {
+    let cake: THREE.Object3D
+    if (look) {
+      const made = makePenyaram(look)
+      made.shape(0.38, 0, 0); made.cook(0.75, 1); cake = made.root
+    } else {
+      cake = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 12), std('#a5621c', 0.4))
+      cake.scale.y = 0.3
+    }
+    cake.position.set(x, y + 0.03, z); cake.rotation.y = i * 1.7
+    g.add(cake)
+  })
   return shadowed(g)
 }

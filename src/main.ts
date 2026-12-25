@@ -2,6 +2,7 @@ import './style.css'
 import { registerSW } from 'virtual:pwa-register'
 import ambuyatReward from './assets/ambuyat/reward.webp'
 import panggangReward from './assets/panggang/reward.webp'
+import penyaramReward from './assets/penyaram/reward.webp'
 import wajidReward from './assets/wajid/reward.webp'
 import { badges, setUpBadges } from './badges.ts'
 import { finishRun, setUpBoard, startRun } from './board.ts'
@@ -12,9 +13,10 @@ import { HOME, makeHome } from './home.ts'
 import { COOKING, Kitchen } from './kitchen.ts'
 import { usePlate } from './models.ts'
 import { PLATE_COUNT, platePicture } from './plates.ts'
-import { ambuyatLook, panggangLook, wajidLook } from './look.ts'
+import { ambuyatLook, panggangLook, penyaramLook, wajidLook } from './look.ts'
 import { setUpShare, type Shared } from './share.ts'
 import { countVisit } from './visit.ts'
+import { canAdd, installed, ios, popUp, setUpNews, showHomeSteps, updateReady } from './news.ts'
 import { lang, setLang, store, t, type DishId, type Scold } from './text.ts'
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -24,15 +26,17 @@ const DISHES: { id: DishId; load?: () => Promise<{ make: MakeDish }> }[] = [
   { id: 'ambuyat', load: () => Promise.all([import('./dishes/ambuyat/index.ts'), ambuyatLook.load()]).then(([dish]) => dish) },
   { id: 'wajid', load: () => Promise.all([import('./dishes/wajid/index.ts'), wajidLook.load()]).then(([dish]) => dish) },
   { id: 'panggang', load: () => Promise.all([import('./dishes/panggang/index.ts'), panggangLook.load()]).then(([dish]) => dish) },
+  { id: 'penyaram', load: () => Promise.all([import('./dishes/penyaram/index.ts'), penyaramLook.load(), ambuyatLook.load()]).then(([dish]) => dish) },
 ]
 /** The scoldings that make sense for each dish. */
 const SCOLDS: Record<DishId, Scold[]> = {
   ambuyat: ['palui', 'bida', 'babal', 'palis'],
   wajid: ['bida', 'lului', 'babal', 'palis'],
   panggang: ['bida', 'lului', 'palis'],
+  penyaram: ['bida', 'lului', 'babal', 'palis'],
 }
 /** Blender's picture of the dish, shown for five stars. */
-const REWARD: Record<DishId, string> = { ambuyat: ambuyatReward, wajid: wajidReward, panggang: panggangReward }
+const REWARD: Record<DishId, string> = { ambuyat: ambuyatReward, wajid: wajidReward, panggang: panggangReward, penyaram: penyaramReward }
 const saved = (key: string) => Number(store.get(key)) || 0
 const best = {
   get: (id: DishId) => saved(`${id}.best`),
@@ -95,6 +99,7 @@ function start() {
     $('newGame').hidden = !best.any()
     $('lang').textContent = lang === 'en' ? 'Bahasa Melayu' : 'English'
     $('lang').lang = lang === 'en' ? 'ms' : 'en'
+    $('full').textContent = document.fullscreenElement ? t().ui.fullOff : t().ui.fullOn
     for (const c of CHANNELS) $(`volume-${c}`).previousElementSibling!.querySelector('span')!.textContent = s.ui[c]
     $('sound').textContent = `${s.ui.sound}: ${sound.on ? s.ui.on : s.ui.off}`
     for (const { id, load } of DISHES) {
@@ -131,6 +136,7 @@ function start() {
     // The cards do the same job as tapping the food, so screen readers can skip the picture.
     stage.tabIndex = -1; stage.setAttribute('aria-hidden', 'true')
     relabel()
+    popUp()
   }
 
   async function cook(id: DishId) {
@@ -183,7 +189,7 @@ function start() {
 
   // The dish lives in the address, so the phone's Back button goes dish, menu, start screen instead of closing the game.
   const route = () => {
-    for (const d of [settings, ...['fresh', 'board', 'leave', 'badges', 'plates', 'share'].map((id) => $<HTMLDialogElement>(id))]) if (d.open) d.close()
+    for (const d of [settings, ...['note', 'fresh', 'board', 'leave', 'badges', 'plates', 'share'].map((id) => $<HTMLDialogElement>(id))]) if (d.open) d.close()
     const id = DISHES.find((d) => d.load && `#${d.id}` === location.hash)?.id
     if (id) void cook(id); else showTable(location.hash === '#menu' ? 'home' : 'start')
   }
@@ -246,7 +252,16 @@ function start() {
   $('keep').addEventListener('click', () => fresh.close())
   $('erase').addEventListener('click', () => { best.clear(); fresh.close(); showTable('start') })
   $('lang').addEventListener('click', () => { setLang(lang === 'en' ? 'ms' : 'en'); relabel() })
+  setUpNews(best.any() || store.get('visit.day') !== null || store.get('news') !== null, relabel, () => void sound.say('hello'))
   setUpBoard(); setUpBadges(); countVisit()
+  $('install').hidden = !canAdd()
+  $('install').addEventListener('click', () => showHomeSteps(best.any()))
+  // An iPhone cannot make a page full screen; its home screen icon does that instead.
+  const full = $('full')
+  full.hidden = !document.fullscreenEnabled || installed() || (ios && /iPhone/.test(navigator.userAgent))
+  const nameFull = () => { full.textContent = document.fullscreenElement ? t().ui.fullOff : t().ui.fullOn }
+  full.addEventListener('click', () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}))
+  document.addEventListener('fullscreenchange', nameFull)
   const share = setUpShare()
   let shared: Shared | undefined
   $('openShare').addEventListener('click', () => { if (shared) void share(shared) })
@@ -303,6 +318,7 @@ function start() {
   }
 
   let last = performance.now(), opened = false
+  const shown = () => { loading(false); popUp() }
   function frame(now: number) {
     requestAnimationFrame(frame)
     const gap = (now - last) / 1000
@@ -310,10 +326,10 @@ function start() {
     if (gap < 0.01) return
     last = now
     if (!dish) {
-      if (dirty) { dirty = false; kitchen.render(); placeTags(); if (!opened) { opened = true; requestAnimationFrame(() => loading(false)) } }
+      if (dirty) { dirty = false; kitchen.render(); placeTags(); if (!opened) { opened = true; requestAnimationFrame(shown) } }
       return
     }
-    if (!opened) { opened = true; requestAnimationFrame(() => loading(false)) }
+    if (!opened) { opened = true; requestAnimationFrame(shown) }
     if (settings.open) return
     // A long gap means the player switched apps, so the pot waits for them.
     if (gap > 0.5) return
@@ -327,24 +343,22 @@ function start() {
     showResult()
     hintAge += dt
     const line = dish.hint()
-    if (!result.open && line !== hintShown && (hintAge > 0.9 || !hintShown)) { $('hint').textContent = hintShown = line; hintAge = 0; stage.setAttribute('aria-label', dish.label()) }
+    if (!result.open && line !== hintShown && (hintAge > 0.9 || !hintShown || line === dish.saying?.())) { $('hint').textContent = hintShown = line; hintAge = 0; stage.setAttribute('aria-label', dish.label()) }
   }
   route()
   // The table shows plain food until Blender's arrives, and keeps it if it never does.
-  void Promise.allSettled([ambuyatLook.load(), wajidLook.load(), panggangLook.load()]).then(() => { if (table) { table = makeHome(); kitchen.show(table.root, HOME) } })
+  void Promise.allSettled([ambuyatLook.load(), wajidLook.load(), panggangLook.load(), penyaramLook.load()]).then(() => { if (table) { table = makeHome(); kitchen.show(table.root, HOME) } })
   requestAnimationFrame(frame)
 }
 
-type InstallEvent = Event & { prompt(): Promise<void> }
-let installer: InstallEvent | undefined
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e as InstallEvent; $('install').hidden = false })
-$('install').addEventListener('click', () => { void installer?.prompt(); $('install').hidden = true })
-// iPads report themselves as Macs, but Macs have no touch screen.
-const ios = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
-if (ios && !matchMedia('(display-mode: standalone)').matches && !import.meta.env.VITE_EMBED) $('iosTip').hidden = false
-
-const update = registerSW({ onNeedRefresh() { $('update').hidden = false } })
+let registration: ServiceWorkerRegistration | undefined
+const update = registerSW({
+  onNeedRefresh() { $('update').hidden = false; updateReady(() => void update(true)) },
+  onRegisteredSW(_url, r) { registration = r },
+})
 $('update').addEventListener('click', () => void update(true))
+// An installed game can stay open for days, so look again each time it comes back.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) void registration?.update().catch(() => {}) })
 
 try { start() } catch (e) {
   console.error(e)

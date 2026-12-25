@@ -15,6 +15,7 @@ export class Kitchen {
   private ray = new THREE.Raycaster()
   private view?: THREE.Object3D
   private framing = COOKING
+  private close?: Framing
   private ratio = Math.min(devicePixelRatio, 2)
   private slow = 0
 
@@ -54,15 +55,22 @@ export class Kitchen {
     if (this.view) { this.scene.remove(this.view); freeMemory(this.view) }
     this.view = view
     this.framing = framing
+    if (framing !== COOKING) this.close = undefined
     this.scene.add(view)
     this.resize()
     this.onChange()
   }
 
+  /** Lets a cooking step move the camera in on something small, or with nothing, back out again. */
+  aim(close?: Framing) {
+    this.close = close
+    this.resize()
+  }
+
   private resize() {
     const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight
     this.renderer.setSize(w, h, false)
-    const { lookAt, fitWidth, minDistance, pitch } = this.framing
+    const { lookAt, fitWidth, minDistance, pitch } = this.close ?? this.framing
     this.camera.aspect = w / h
     // Back away until the food fits the width of a narrow phone.
     const half = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2))

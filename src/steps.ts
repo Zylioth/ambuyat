@@ -1,8 +1,9 @@
+import type { Framing } from './kitchen.ts'
 import * as THREE from 'three'
 import type { Dish, DishHost, Key, Result, TouchPhase } from './dish.ts'
 import { freeMemory } from './kitchen.ts'
 import { button } from './hud.ts'
-
+import { t } from './text.ts'
 
 /** One stage of a recipe. It builds its own 3D scene and controls, and ends by calling finish. */
 export interface Step {
@@ -12,24 +13,47 @@ export interface Step {
   touch(x: number, y: number, phase: TouchPhase): void
   key(key: Key | null): void
   hint(): string
+  /** Where the camera stands, if this step needs it closer than usual. */
+  framing?: Framing
 }
 export type StepHost = DishHost & { /** Ends the step with a score from 0 to 1. */ finish(score: number, fault?: string): void }
 export type StepResult = { score: number; fault?: string }
 
 const PAUSE = 0.7
+/** How long a poor step waits, so nenek can be heard and the step can be redone. */
+const RETRY_PAUSE = 2.8
+/** From this score a step counts towards a run of good ones; under BAD nenek says what went wrong. */
+const GOOD = 0.7, BAD = 0.6
+/** Nenek praises this many good steps in a row, and the game waits for her to finish. */
+const PRAISED = 3, PRAISE_PAUSE = 3.2
+/** Her two ways of saying it, taken in turns. */
+const PRAISES = ['clever', 'bagus']
+let praises = 0
 
 /** Runs an opening choice, then each step in order, then scores the lot. */
 export function steppedDish<C extends string>(host: DishHost, plan: {
-  question: string
-  choices: { id: C; label: string }[]
+  /** A choice to make before the first step. Without one, the first step starts at once. */
+  question?: string
+  choices?: { id: C; label: string }[]
   /** Shown behind the opening choice. */
-  cover: () => THREE.Object3D
+  cover?: () => THREE.Object3D
+  /** Nenek's lines by fault, the title first, for speaking up as soon as a step goes wrong. */
+  verdicts?: Record<string, readonly string[]>
+  /** Faults she has a recording for. */
+  voiced?: readonly string[]
   steps: { name: string; make: (host: StepHost, choice: C) => Step }[]
+  /** For state the steps pass along: saves it as a step starts, and returns how to put it back for a retry. */
+  keep?: () => () => void
   judge: (results: StepResult[]) => Result
 }): Dish {
   const root = new THREE.Group()
-  let step: Step | null = null, index = -1, choice = plan.choices[0].id
+  let step: Step | null = null, index = -1, choice = plan.choices?.[0].id as C
+  const pop = document.createElement('p')
+  pop.className = 'cheer'
+  pop.setAttribute('role', 'status')
   let results: StepResult[] = [], leaving = 0, done: Result | null = null
+  /** Good steps in a row, and what nenek is saying about the one just finished. */
+  let streak = 0, said: string | undefined
 
   const swap = (view: THREE.Object3D) => {
     for (const old of [...root.children]) { root.remove(old); freeMemory(old) }
@@ -48,48 +72,82 @@ export function steppedDish<C extends string>(host: DishHost, plan: {
   }
 
   function choose() {
-    step = null; index = -1; results = []; leaving = 0; done = null
-    swap(plan.cover())
+    step = null; index = -1; results = []; leaving = 0; done = null; streak = 0; said = undefined
+    pop.remove()
+    if (!plan.choices) return go(0)
+    swap(plan.cover!())
     host.gauges.replaceChildren(); host.controls.replaceChildren(...plan.choices.map((c) =>
       button(c.label, () => { choice = c.id; host.begin(); go(0) }).el))
   }
   function go(next: number) {
     index = next
-    const mine = next
+    said = undefined
+    const mine = next, undo = plan.keep?.()
     host.gauges.replaceChildren(); host.controls.replaceChildren()
     step = plan.steps[next].make({
       ...host,
       finish(score, fault) {
         if (index !== mine || leaving) return
-        results.push({ score: Math.min(1, Math.max(0, score)), fault })
+        const kept = Math.min(1, Math.max(0, score)), before = streak
+        results.push({ score: kept, fault })
         leaving = PAUSE
+        streak = kept >= GOOD ? streak + 1 : 0
+        if (streak) {
+          const word = t().ambuyat.cheers[kept >= 0.9 ? 'perfect' : 'good']
+          pop.textContent = streak > 1 ? `${word} x${streak}` : word
+          document.body.append(pop)
+          leaving = PAUSE * 1.6
+          if (streak === PRAISED) { void host.sound.say(PRAISES[praises++ % PRAISES.length]); leaving = PRAISE_PAUSE }
+        }
         for (const b of host.controls.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button,input')) b.disabled = true
         host.sound.play('leaf')
+        if (kept < BAD && fault) {
+          said = plan.verdicts?.[fault]?.[1]
+          if (said) leaving = RETRY_PAUSE
+          // After the last step the result card does the talking.
+          if (mine + 1 < plan.steps.length && plan.voiced?.includes(fault)) void host.sound.say(fault)
+        }
+        if (stars(kept) < 3) {
+          leaving = RETRY_PAUSE
+          host.controls.replaceChildren(button(t().ui.retry, () => {
+            if (index !== mine) return
+            results.pop()
+            streak = before
+            leaving = 0
+            void host.sound.say('again')
+            undo?.()
+            go(mine)
+          }, false).el)
+        }
       },
     }, choice)
     showProgress()
     host.gauges.prepend(progress)
     swap(step.root)
+    host.kitchen.aim(step.framing)
   }
+  host.kitchen.aim()
   choose()
 
   return {
     root,
-    label: () => step?.label ?? plan.question,
-    hint: () => step?.hint() ?? plan.question,
+    label: () => step?.label ?? plan.question!,
+    hint: () => said ?? step?.hint() ?? plan.question!,
+    saying: () => said,
     touch(x, y, phase) { if (phase === 'down' && step) host.begin(); if (!leaving) step?.touch(x, y, phase) },
     key(key) { if (key && step) host.begin(); if (!leaving || !key) step?.key(key) },
     frame(dt, time) {
       step?.frame(dt, time)
       if (leaving && (leaving -= dt) <= 0) {
         leaving = 0
+        pop.remove()
         if (index + 1 < plan.steps.length) go(index + 1)
-        else if (!done) { done = plan.judge(results); index = plan.steps.length; showProgress() }
+        else if (!done) { done = plan.judge(results); index = plan.steps.length; host.controls.replaceChildren(); showProgress() }
       }
     },
     result() { const r = done; if (r) { done = null; leaving = 0 } return r },
     reset: choose,
-    dispose() { host.sound.quiet(); host.gauges.replaceChildren(); host.controls.replaceChildren() },
+    dispose() { pop.remove(); host.sound.quiet(); host.gauges.replaceChildren(); host.controls.replaceChildren() },
   }
 }
 

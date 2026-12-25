@@ -272,6 +272,11 @@ export const make: MakeDish = (host) => {
     choices: [{ id: 'udang', label: s.udang }, { id: 'daging', label: s.daging }],
     cover() { const plate = makePaintedPanggang(panggangLook.now()!); plate.scale.setScalar(1.75); plate.position.y = 0.04; return plate },
     steps: [{ name: s.steps[0], make: soften }, { name: s.steps[1], make: roll }, { name: s.steps[2], make: grill }],
-    judge: (r) => verdict(r, s.steps, s.verdicts),
+    verdicts: s.verdicts,
+    voiced: ['scorched'],
+    judge(r) {
+      const result = verdict(r, s.steps, s.verdicts)
+      return { ...result, voice: result.nenek === s.verdicts.scorched[1] ? 'scorched' : undefined }
+    },
   })
 }

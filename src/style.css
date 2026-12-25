@@ -84,6 +84,11 @@ h1:focus-visible{outline:none;box-shadow:none}
 .slider input::-webkit-slider-thumb{-webkit-appearance:none;width:38px;height:38px;margin-top:-12px;border-radius:50%;background:var(--cream);border:0;box-shadow:0 3px 0 var(--deep)}
 .slider input::-moz-range-thumb{width:38px;height:38px;border-radius:50%;background:var(--cream);border:0;box-shadow:0 3px 0 var(--deep)}
 
+/* A word for a step done well. */
+.cheer{position:fixed;left:50%;top:42%;translate:-50% -50%;margin:0;padding:8px 24px 4px;border-radius:16px;background:var(--leaf);color:#fff;font-size:34px;font-weight:800;white-space:nowrap;pointer-events:none;box-shadow:0 5px 0 var(--edge);animation:cheer .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cheer{from{scale:.4;opacity:0}}
+@media(prefers-reduced-motion:reduce){.cheer{animation:none}}
+
 /* Cards */
 dialog{width:min(360px,calc(100vw - 32px));max-height:none;overflow:visible;border:0;border-radius:24px;background:var(--cream);color:var(--ink);padding:20px;margin:auto auto calc(24px + env(safe-area-inset-bottom))}
 dialog::backdrop{background:rgb(13 40 44/.45)}
@@ -104,6 +109,7 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
 #board{max-height:calc(100dvh - 32px - env(safe-area-inset-top));text-align:center}#board[open]{display:flex;flex-direction:column;gap:10px}
 .tabs{display:flex;gap:6px}.tabs button{flex:1 1 auto;min-height:44px;padding:4px 6px;border-radius:12px;font-size:15px;background:#f1dfb8;box-shadow:none}
 .tabs [aria-pressed=true]:enabled{background:var(--teal);color:var(--cream)}
+.tabs{flex-wrap:wrap}.tabs [data-dish]{flex-basis:30%}
 #boardList{flex:0 1 332px;min-height:96px;overflow-y:auto;overscroll-behavior:contain;border-radius:14px;background:#fffaf0;padding:6px}
 #boardNote{margin:24px 8px}
 #rows{margin:0;padding:0;list-style:none}#rows li{display:flex;gap:10px;align-items:center;min-height:32px;padding:0 10px;border-radius:8px;text-align:left}
@@ -152,6 +158,14 @@ dl{margin:10px 0 16px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}d
   #result>img{height:120px}#reward img{height:60px}#reward:has(~#order:not([hidden])){display:none}
 }
 @media(max-width:350px){.tabs{gap:4px}.tabs button{padding-inline:3px;font-size:14px}.bar{gap:7px}.bubble{padding:6px 10px}#hint{font-size:16px;line-height:1.1}#dishes button{padding:6px 10px 5px}#dishes b{font-size:16px}#gauges{padding:6px 10px 11px}#stars{font-size:36px}}
+/* Welcome, what is new and how to install. */
+#note{text-align:center}#note[open]{display:flex;flex-direction:column;gap:12px;max-height:calc(100dvh - 32px - env(safe-area-inset-top))}
+#noteBody{min-height:0;overflow-y:auto;padding-bottom:2px;font-size:17px;text-align:left}#noteBody p{margin:0 0 10px}
+#noteBody ul,#noteBody ol{margin:0;padding-left:22px;display:grid;gap:8px}
+#noteBody li svg{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:var(--teal);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#noteBody button{width:100%;background:#f1dfb8;margin-bottom:4px}#noteBody [aria-pressed=true]{background:var(--teal);color:var(--cream)}
+#noteBody small{display:block;margin-top:10px;font-size:15px;color:#6b5540}
+#noteLater{flex:0 0 auto;background:#f1dfb8}
 /* Phone held sideways: put the panels beside the bowl, not over it. */
 @media(orientation:landscape) and (max-height:500px){
   #plates{width:min(560px,calc(100vw - 32px));padding:14px 20px}#plates p{margin:2px 0 8px}#plateList{margin-bottom:10px}#plateList button{flex-basis:calc((100% - 32px)/5)}

@@ -5,10 +5,10 @@
 <title>%NAME%</title>
 <meta name="claude:search" content="A 3D mobile cooking game set in a Bruneian kitchen, in English and Malay. Pick a dish from nenek's table, then make ambuyat by pouring hot water and stirring in circles until it turns clear and stretchy. Caramelise, fold and wrap wajid Temburong, or fill, roll and grill pulut panggang over charcoal. Cozy cooking simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Make ambuyat, wajid and pulut panggang with nenek. Free, on your phone.">
+<meta name="description" content="Make ambuyat, wajid, pulut panggang and penyaram with nenek. Free, on your phone.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="%NAME%">
-<meta property="og:description" content="Make ambuyat, wajid and pulut panggang with nenek. Free, on your phone.">
+<meta property="og:description" content="Make ambuyat, wajid, pulut panggang and penyaram with nenek. Free, on your phone.">
 <meta property="og:url" content="%SITE%">
 <meta property="og:image" content="%SITE%preview.jpg?v=2">
 <meta property="og:image:width" content="1200">
@@ -63,9 +63,8 @@
     <h1 id="name" class="board">%NAME%</h1>
     <div class="menu">
       <button id="update" type="button" data-t="update" hidden></button>
-      <p id="iosTip" data-t="ios" hidden></p>
       <button id="play" type="button" class="main" data-t="play"></button>
-      <div class="row"><button id="openBoard" type="button" data-t="board"></button><button id="openBadges" type="button" data-t="badges"></button><button id="lang" type="button"></button><button id="newGame" type="button" data-t="newGame"></button><button id="install" type="button" data-t="install" hidden></button></div>
+      <div class="row"><button id="openBoard" type="button" data-t="board"></button><button id="openBadges" type="button" data-t="badges"></button><button id="lang" type="button"></button><button id="newGame" type="button" data-t="newGame"></button><button id="install" type="button" data-t="addHome" hidden></button></div>
     </div>
   </section>
 
@@ -106,6 +105,7 @@
   <h2 id="settingsTitle"></h2>
   <div id="volumes"></div>
   <button id="sound" type="button"></button>
+  <button id="full" type="button" hidden></button>
   <div id="cooking" class="row"><button id="restart" type="button" data-t="restart"></button><button id="menu" type="button" data-t="menu"></button></div>
   <button id="done" type="button" class="main" autofocus></button>
 </dialog>
@@ -117,7 +117,7 @@
 <dialog id="board" aria-labelledby="boardTitle">
   <h2 id="boardTitle" data-t="board"></h2>
   <div class="tabs"><button type="button" data-when="week" data-t="week"></button><button type="button" data-when="ever" data-t="ever"></button></div>
-  <div class="tabs"><button type="button" data-dish="all"></button><button type="button" data-dish="ambuyat"></button><button type="button" data-dish="wajid"></button><button type="button" data-dish="panggang"></button></div>
+  <div class="tabs"><button type="button" data-dish="all"></button><button type="button" data-dish="ambuyat"></button><button type="button" data-dish="wajid"></button><button type="button" data-dish="panggang"></button><button type="button" data-dish="penyaram"></button></div>
   <div id="boardList"><p id="boardNote" role="status"></p><ol id="rows"></ol></div>
   <p id="joinNote" data-t="joinNote"></p>
   <form id="nameForm"><label for="nickname" data-t="nickname"></label><div class="row"><input id="nickname" type="text" maxlength="14" required autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="nameFault"><button id="join" type="submit"></button></div><p id="nameFault" role="alert" hidden></p></form>
@@ -147,6 +147,11 @@
   <h2 id="leaveTitle" data-t="leaveAsk"></h2>
   <p id="leaveNote" data-t="leaveWarn"></p>
   <div class="row"><button id="stay" type="button" autofocus data-t="cancel"></button><button id="leaveNow" type="button" class="main" data-t="erase"></button></div>
+</dialog>
+<dialog id="note" aria-labelledby="noteTitle">
+  <h2 id="noteTitle"></h2>
+  <div id="noteBody"></div>
+  <div class="row"><button id="noteLater" type="button"></button><button id="noteOk" type="button" class="main" autofocus></button></div>
 </dialog>
 <p id="fail" role="alert" hidden></p>
 <script type="module" src="/src/main.ts"></script>

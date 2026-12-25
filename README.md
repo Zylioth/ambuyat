@@ -18,9 +18,10 @@ It runs in the browser, is made for phones, and can be installed like an app. Af
 
 | Dish | What you do |
 |---|---|
-| Ambuyat | Pour hot water and stir in circles until it turns clear and stretchy |
+| Ambuyat | Make the cacah, pour hot water and stir until clear and stretchy, twirl a bite onto the candas, then dip it |
 | Wajid Temburong | Stir the caramel, fold in the rice, then wrap it in a leaf |
 | Pulut panggang | Soften the banana leaf, roll it with shrimp or beef, then grill it over charcoal |
+| Penyaram | Pour the batter cups to the line, pour a round one into hot oil, then splash oil until it puffs and lift it at dark golden |
 
 Each dish earns up to five stars and 1,000 points: 700 for how well you cook and 300 for speed. Get one star and nenek will tell you exactly what is wrong. Nenek always has an order for you, and finished orders win new plates: flowered glass, orange glass, speckled enamel and a rooster plate. There are eight badges to earn, and any result can be shared as a picture. The online leaderboard needs only a nickname: it has a weekly board, which restarts on Monday, and an all-time one.
 

@@ -6,7 +6,7 @@ type Waiting = { run: string; quality: number; seconds: number }
 class Refused extends Error {}
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
-const DISHES: DishId[] = ['ambuyat', 'wajid', 'panggang']
+const DISHES: DishId[] = ['ambuyat', 'wajid', 'panggang', 'penyaram']
 /** The one-page test version has no score service to talk to. */
 export const ONLINE = !import.meta.env.VITE_EMBED
 

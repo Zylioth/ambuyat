@@ -17,6 +17,8 @@ export interface Dish {
   /** The key being held, or null once it is let go. */
   key(key: Key | null): void
   hint(): string
+  /** Something that has to be shown at once, ahead of the usual pacing of hints. */
+  saying?(): string | undefined
   /** Returns the score once, when the dish is finished. */
   result(): Result | null
   reset(): void

@@ -262,6 +262,7 @@ export const make: MakeDish = (host) => {
     choices: [{ id: 'pulut', label: s.pulut }, { id: 'jawa', label: s.jawa }],
     cover() { const plate = makePaintedWajidPlate(wajidLook.now()!); plate.scale.setScalar(1.75); plate.position.y = 0.04; return plate },
     steps: [{ name: s.steps[0], make: caramel }, { name: s.steps[1], make: coat }, { name: s.steps[2], make: wrap }],
+    verdicts: s.verdicts,
     judge: (r) => verdict(r, s.steps, s.verdicts),
   })
 }

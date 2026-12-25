@@ -1,5 +1,6 @@
 import ambuyat from './assets/share/ambuyat.webp'
 import panggang from './assets/share/panggang.webp'
+import penyaram from './assets/share/penyaram.webp'
 import wajid from './assets/share/wajid.webp'
 import river from './assets/kampong-ayer.webp'
 import nenekUrl from './assets/nenek.webp'
@@ -7,7 +8,7 @@ import { NAME, SITE } from './config.ts'
 import { t, type DishId } from './text.ts'
 
 export type Shared = { dish: DishId; stars: number; score: number; time: string; quote: string }
-const FOOD: Record<DishId, string> = { ambuyat, wajid, panggang }
+const FOOD: Record<DishId, string> = { ambuyat, wajid, panggang, penyaram }
 const W = 1080, H = 1350, SEAM = 810, BAND = 1140
 const TEAL = '#0d4a50', DEEP = '#08343a', CREAM = '#fff3dc', INK = '#2b1a10', CHILLI = '#c23524', EMBER = '#8a2013'
 

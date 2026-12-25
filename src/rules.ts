@@ -1,7 +1,7 @@
 import type { DishId } from './text.ts'
 
 /** Cooking times in seconds: the first earns the full speed bonus, the second earns none. */
-const PACE: Record<DishId, readonly [fast: number, slow: number]> = { ambuyat: [20, 60], wajid: [60, 150], panggang: [55, 140] }
+const PACE: Record<DishId, readonly [fast: number, slow: number]> = { ambuyat: [45, 110], wajid: [60, 150], panggang: [55, 140], penyaram: [45, 120] }
 /** Out of 1,000: 700 for quality and 300 for speed. A bad dish earns little for being fast. */
 export function points(id: DishId, quality: number, seconds: number) {
   const [fast, slow] = PACE[id], speed = Math.min(1, Math.max(0, (slow - seconds) / (slow - fast)))
@@ -12,7 +12,7 @@ export type Order = { dish: DishId; score?: number; seconds?: number }
 /** The day number on the player's own calendar. A new day also brings a new order, so nobody stays stuck on one. */
 export const today = (now = new Date()) => Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 864e5)
 export function orderFor(turn: number): Order {
-  const dish = (['ambuyat', 'wajid', 'panggang'] as const)[turn % 3], kind = Math.floor(turn / 3) % 3
+  const dish = (['ambuyat', 'wajid', 'panggang', 'penyaram'] as const)[turn % 4], kind = Math.floor(turn / 4) % 3
   if (kind === 1) { const [fast, slow] = PACE[dish]; return { dish, seconds: Math.round((fast + slow) / 10) * 5 } }
   return { dish, score: kind ? 850 : 750 }
 }
@@ -36,7 +36,7 @@ export function wonBadges({ stars, points: best, orders, heard, now }: Kitchen):
     first: true,
     table: all.every((n) => n > 0),
     stars: all.every((n) => n === 5),
-    fast: now.dish === 'ambuyat' && now.stars >= 4 && now.seconds <= 20,
+    fast: now.dish === 'ambuyat' && now.stars >= 4 && now.seconds <= 55,
     points: Object.values(best).some((n) => n >= 950),
     orders: orders >= 7,
     scolded: now.stars === 1,

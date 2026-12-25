@@ -10,6 +10,8 @@ import leafUrl from './assets/panggang/leaf.webp'
 import riceUrl from './assets/panggang/rice.webp'
 import fillingUrl from './assets/panggang/filling.webp'
 import panggangUrl from './assets/panggang/shapes.bin?url'
+import penyaramUrl from './assets/penyaram/penyaram.webp'
+import penyaramShapesUrl from './assets/penyaram/shapes.bin?url'
 import parcelAUrl from './assets/wajid/parcelA.webp'
 import parcelBUrl from './assets/wajid/parcelB.webp'
 import openedUrl from './assets/wajid/open.webp'
@@ -21,8 +23,9 @@ import wajidUrl from './assets/wajid/shapes.bin?url'
 
 type Shapes<Name extends string> = Record<Name, THREE.BufferGeometry>
 /** Shapes and painted pictures made in Blender by the scripts in blender/. */
-export type AmbuyatLook = { bowl: THREE.Texture; mat: THREE.Texture; props: THREE.Texture; shapes: Shapes<'cacah' | 'chilli' | 'candas' | 'pool' | 'twirl'> }
+export type AmbuyatLook = { bowl: THREE.Texture; mat: THREE.Texture; props: THREE.Texture; shapes: Shapes<'cacahBowl' | 'sauce' | 'rings' | 'shallot' | 'lime' | 'chilli' | 'candas' | 'pool' | 'twirl'> }
 export type PanggangLook = Record<'roll' | 'char' | 'open' | 'leaf' | 'rice' | 'filling', THREE.Texture> & { shapes: Shapes<'under' | 'over' | 'leaf' | 'rice' | 'plugA' | 'plugB' | 'crumbs'> }
+export type PenyaramLook = { skin: THREE.Texture; shapes: Shapes<'penyaram'> }
 export type WajidLook = Record<'parcelA' | 'parcelB' | 'open' | 'rice' | 'grain' | 'inside' | 'outside', THREE.Texture> & { shapes: Shapes<'parcelA' | 'parcelB' | 'open' | 'wajid'> }
 
 /** Downloads one dish's look once, and keeps it. */
@@ -46,6 +49,10 @@ export const panggangLook = look<PanggangLook>(async () => {
   // This one is a map of where the grill burns first, not a colour.
   char.colorSpace = THREE.NoColorSpace
   return { roll, char, open, leaf, rice, filling, shapes: readShapes(file) }
+})
+export const penyaramLook = look<PenyaramLook>(async () => {
+  const [skin, file] = await Promise.all([picture(penyaramUrl), bytes(penyaramShapesUrl)])
+  return { skin, shapes: readShapes(file) }
 })
 export const wajidLook = look<WajidLook>(async () => {
   const [parcelA, parcelB, open, rice, grain, inside, outside, file] = await Promise.all([picture(parcelAUrl), picture(parcelBUrl), picture(openedUrl), picture(wajidRiceUrl), picture(grainUrl), picture(insideUrl), picture(outsideUrl), bytes(wajidUrl)])

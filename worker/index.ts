@@ -5,11 +5,11 @@ type Statement = { bind(...values: unknown[]): Statement; first<T>(): Promise<T 
 type Database = { prepare(sql: string): Statement; batch(all: Statement[]): Promise<unknown> }
 export type Env = { DB: Database; ASSETS: { fetch(req: Request): Promise<Response> }; LIMIT?: { limit(o: { key: string }): Promise<{ success: boolean }> } }
 
-const DISHES = ['ambuyat', 'wajid', 'panggang'] as const
+const DISHES = ['ambuyat', 'wajid', 'panggang', 'penyaram'] as const
 type Dish = (typeof DISHES)[number]
 const isDish = (d: unknown): d is Dish => DISHES.includes(d as Dish)
 /** Nobody can finish a dish faster than this, in seconds. */
-const FASTEST: Record<Dish, number> = { ambuyat: 8, wajid: 25, panggang: 25 }
+const FASTEST: Record<Dish, number> = { ambuyat: 15, wajid: 25, panggang: 25, penyaram: 18 }
 /** The phone's clock starts a moment before the server hears about it. */
 const SLACK = 8
 const DAY = 864e5
@@ -33,13 +33,15 @@ async function idOf(key: unknown) {
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/** The name scores are filed under. Ambuyat gained new steps in 1.2, so it starts a fresh board and the old scores stay unlisted. */
+const filed = (dish: string) => (dish === 'ambuyat' ? 'ambuyat2' : dish)
 /** The top ten, plus the asking player's own place. "all" adds up the best of each dish. */
 async function board(db: Database, dish: string, week: number, me: string) {
   const { results } = await db.prepare(`
-    WITH best AS (SELECT player, dish, MAX(score) AS s, MIN(at) AS at FROM scores WHERE (?1 = 0 OR week = ?1) AND (?2 = 'all' OR dish = ?2) GROUP BY player, dish),
+    WITH best AS (SELECT player, dish, MAX(score) AS s, MIN(at) AS at FROM scores WHERE (?1 = 0 OR week = ?1) AND ((?2 = 'all' AND dish != 'ambuyat') OR dish = ?2) GROUP BY player, dish),
     placed AS (SELECT player, SUM(s) AS score, ROW_NUMBER() OVER (ORDER BY SUM(s) DESC, MAX(at), player) AS place FROM best GROUP BY player)
     SELECT place, score, name, player = ?3 AS me FROM placed JOIN players ON players.id = player WHERE place <= 10 OR player = ?3 ORDER BY place`)
-    .bind(week, dish, me).all<{ place: number; score: number; name: string; me: number }>()
+    .bind(week, filed(dish), me).all<{ place: number; score: number; name: string; me: number }>()
   return results.map((r) => ({ ...r, me: !!r.me }))
 }
 
@@ -106,7 +108,7 @@ export async function api(req: Request, env: Env, now = Date.now()): Promise<Res
     if (seconds < FASTEST[run.dish] || seconds > (now - run.started) / 1000 + SLACK) return refuse('time')
     const score = points(run.dish, quality, seconds), week = weekOf(now)
     if (score > 0) await db.prepare(`INSERT INTO scores (player, dish, week, score, seconds, at) VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT (player, dish, week) DO UPDATE SET score = excluded.score, seconds = excluded.seconds, at = excluded.at WHERE excluded.score > scores.score`).bind(id, run.dish, week, score, seconds, now).run()
+      ON CONFLICT (player, dish, week) DO UPDATE SET score = excluded.score, seconds = excluded.seconds, at = excluded.at WHERE excluded.score > scores.score`).bind(id, filed(run.dish), week, score, seconds, now).run()
     return reply({ score, place: (await board(db, run.dish, week, id)).find((r) => r.me)?.place })
   }
   return refuse('unknown', 404)

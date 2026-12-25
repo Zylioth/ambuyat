@@ -33,9 +33,9 @@ test('weeks turn over on Monday in Brunei', () => {
 
 test('boards rank players, add up dishes, and reset weekly', async () => {
   const s = server(), a = (await s.post('name', { name: 'Awang' }, MON)).key, b = (await s.post('name', { name: 'Dayang' }, MON)).key
-  assert.equal((await s.cook(a, 'ambuyat', 1, 20, MON)).score, 1000)
-  assert.equal((await s.cook(b, 'ambuyat', 0.8, 20, MON)).place, 2)
-  await s.cook(a, 'ambuyat', 0.2, 20, MON) // a worse score never replaces a better one
+  assert.equal((await s.cook(a, 'ambuyat', 1, 30, MON)).score, 1000)
+  assert.equal((await s.cook(b, 'ambuyat', 0.8, 30, MON)).place, 2)
+  await s.cook(a, 'ambuyat', 0.2, 30, MON) // a worse score never replaces a better one
   await s.cook(b, 'wajid', 1, 60, MON)
   assert.deepEqual((await s.board('ambuyat', 'week', MON)).map((r: any) => [r.place, r.name, r.score]), [[1, 'Awang', 1000], [2, 'Dayang', 800]])
   assert.deepEqual((await s.board('all', 'week', MON, b)).map((r: any) => [r.name, r.score, r.me]), [['Dayang', 1800, true], ['Awang', 1000, false]])
@@ -48,7 +48,7 @@ test('boards rank players, add up dishes, and reset weekly', async () => {
 
 test('someone outside the top ten still sees their own place', async () => {
   const s = server(); let key = ''
-  for (let i = 0; i < 12; i++) { key = (await s.post('name', { name: `Cook ${'abcdefghijkl'[i]}` }, MON)).key; await s.cook(key, 'ambuyat', 1 - i * 0.05, 20, MON) }
+  for (let i = 0; i < 12; i++) { key = (await s.post('name', { name: `Cook ${'abcdefghijkl'[i]}` }, MON)).key; await s.cook(key, 'ambuyat', 1 - i * 0.05, 30, MON) }
   const rows = await s.board('ambuyat', 'week', MON, key)
   assert.equal(rows.length, 11)
   assert.deepEqual([rows[10].place, rows[10].me], [12, true])
@@ -57,14 +57,14 @@ test('someone outside the top ten still sees their own place', async () => {
 test('impossible and repeated scores are refused', async () => {
   const s = server(), key = (await s.post('name', { name: 'Awang' }, MON)).key
   const run = async () => (await s.post('run', { dish: 'ambuyat' }, MON)).run
-  assert.equal((await s.post('score', { key, run: await run(), quality: 1, seconds: 20 }, MON + 1000)).error, 'time', 'claims more time than has passed')
+  assert.equal((await s.post('score', { key, run: await run(), quality: 1, seconds: 30 }, MON + 1000)).error, 'time', 'claims more time than has passed')
   assert.equal((await s.post('score', { key, run: await run(), quality: 1, seconds: 2 }, MON + 9000)).error, 'time', 'too fast')
-  assert.equal((await s.post('score', { key, run: await run(), quality: 5, seconds: 20 }, MON + 30000)).error, 'score')
-  assert.equal((await s.post('score', { key, run: 'made-up', quality: 1, seconds: 20 }, MON)).error, 'run')
+  assert.equal((await s.post('score', { key, run: await run(), quality: 5, seconds: 30 }, MON + 40000)).error, 'score')
+  assert.equal((await s.post('score', { key, run: 'made-up', quality: 1, seconds: 30 }, MON)).error, 'run')
   const once = await run()
-  assert.equal((await s.post('score', { key, run: once, quality: 1, seconds: 20 }, MON + 20000)).score, 1000)
-  assert.equal((await s.post('score', { key, run: once, quality: 1, seconds: 20 }, MON + 20000)).error, 'run')
-  assert.equal((await s.post('score', { key: crypto.randomUUID(), run: await run(), quality: 1, seconds: 20 }, MON + 20000)).status, 403)
+  assert.equal((await s.post('score', { key, run: once, quality: 1, seconds: 30 }, MON + 30000)).score, 1000)
+  assert.equal((await s.post('score', { key, run: once, quality: 1, seconds: 30 }, MON + 30000)).error, 'run')
+  assert.equal((await s.post('score', { key: crypto.randomUUID(), run: await run(), quality: 1, seconds: 30 }, MON + 30000)).status, 403)
 })
 
 test('nicknames are unique, polite and can be changed', async () => {
